@@ -7,7 +7,7 @@
 **Weight:** 15% of the unit grade · **Rubric:** 110 raw points  
 **Report limit:** 40 A4 pages, with the treatment of the Assignment 2 appendix still to be clarified
 
-> **Project status (14 November 2026):** Repository and starter Flask website are set up. The homepage runs locally, but the feature routes and object-oriented domain classes are still a **scaffold**, not a completed implementation. The team must develop and test the functionality described below.
+> **Project status (14 November 2026):** Repository and starter Flask website are set up, the updated README and run instructions have been shared with the group, and the homepage runs locally. The feature routes and object-oriented domain classes are still a **scaffold**, not a completed implementation. Jiaqi and Michael have been asked to prepare the shared database and UI foundations; their delivery has not yet been verified.
 
 ## 1. Project overview
 
@@ -158,7 +158,21 @@ These are **open decisions, not agreed facts**:
 - **Integration dates and submission owner:** Set internal deadlines for working features, merged code, evidence capture and final report packaging.
 - **Administrative clarifications:** Official documents inconsistently refer to 3–4-person groups or an individual cover sheet although this project has five members. Confirm the approved five-person group setup and whether the 40-page limit includes the A2 appendix with the lecturer/tutor via Canvas.
 
-## 9. Assignment 3 marking and submission checklist
+## 9. Latest group coordination — 14 November 2026
+
+The following **requests and targets have been communicated in the group chat**. A message being sent is **not** proof that the work has been completed or that every team member has agreed.
+
+| Communication | Current status | Next action |
+| --- | --- | --- |
+| Asked **Jiaqi** to begin the initial database schema and draft ER diagram, including tables, fields, keys and relationships. | **Requested; draft pending** | Share an initial schema for team review before other modules rely on database field names. |
+| Asked **Michael** to begin the shared navigation bar, `base.html`, CSS and common page layout. | **Requested; common layout pending** | Share the initial UI structure so individual templates remain consistent. |
+| Asked the remaining members to plan and code their assigned modules on feature branches without independently changing the shared database or common UI foundations. | **Instruction shared** | Start independent module logic and tests; agree on interfaces before integration. |
+| Shared the repository, Flask setup commands and local homepage example with the group. | **Shared** | Each member should independently clone, install and run the starter website. |
+| Proposed completing individual work by **“next Sunday or earlier”** to allow troubleshooting, integration, feedback and demonstration before the official deadline. | **Proposed internal target, not confirmed** | Specify the exact calendar date in the group chat. If “next Sunday” means **22 November 2026**, use that as the feature-completion target, leaving 23–26 November for integration, testing, evidence and the PDF. |
+
+**Important:** The official submission deadline remains **Friday, 27 November 2026, 11:59 PM**. The internal target is a planning goal, not an extension or an official deadline.
+
+## 10. Assignment 3 marking and submission checklist
 
 | Assessment area | Raw marks |
 | --- | ---: |
