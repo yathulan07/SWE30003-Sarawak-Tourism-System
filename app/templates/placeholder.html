@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Explore Sarawak{% endblock %}
+{% block content %}
+  <section class="notice">
+    <p class="eyebrow">Module placeholder</p>
+    <h1>{{ heading }}</h1>
+    <p>Assigned to {{ owner }}. This page is not implemented yet.</p>
+    <a class="button" href="{{ url_for('public.home') }}">Return home</a>
+  </section>
+{% endblock %}

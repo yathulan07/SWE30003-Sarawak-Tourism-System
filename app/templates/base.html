@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Explore Sarawak{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="{{ url_for('public.home') }}">Explore Sarawak</a>
+      <div class="links">
+        <a href="{{ url_for('public.listings') }}">Explore</a>
+        <a href="{{ url_for('trip_plan.trip_plan') }}">Trip plan</a>
+        <a href="{{ url_for('feedback.feedback') }}">Feedback</a>
+        <a href="{{ url_for('auth.login') }}">Staff login</a>
+        <a href="{{ url_for('management.management') }}">Management</a>
+      </div>
+    </nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <footer>SWE30003 Assignment 3 · Project starter only</footer>
+</body>
+</html>

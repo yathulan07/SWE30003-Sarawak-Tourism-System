@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Explore Sarawak · Home{% endblock %}
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Sarawak Tourism Online System</p>
+    <h1>Explore Sarawak</h1>
+    <p>A shared starting point for the team’s object-oriented web application.</p>
+    <a class="button" href="{{ url_for('public.listings') }}">Explore listings</a>
+  </section>
+  <section class="notice">
+    <h2>Team scaffold — not a completed implementation</h2>
+    <p>The routes are placeholders. Each assigned member must implement data handling, business rules, validation, and scenario tests before submission.</p>
+  </section>
+{% endblock %}
