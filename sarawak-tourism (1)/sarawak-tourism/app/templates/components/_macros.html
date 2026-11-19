@@ -1,0 +1,146 @@
+{#- Shared building blocks. Import with context so macros can read the lookup tables:
+      {% from "components/_macros.html" import listing_card, status_badge with context %}
+    Never copy-paste the markup of a component into a page; use or extend the macro. -#}
+{% from "components/_icons.html" import icon %}
+
+{#- Listing or feedback status as a coloured pill. kind is "listing" or "feedback". -#}
+{% macro status_badge(status, kind="listing") -%}
+  {%- set m = (listing_status_map if kind == "listing" else feedback_status_map)[status] -%}
+  <span class="badge badge--{{ m.badge }}">{{ m.label }}</span>
+{%- endmacro %}
+
+{#- Listing image, or the woven placeholder with the category icon when there is none. -#}
+{% macro listing_media(l) -%}
+  {%- if l.image -%}
+    <img src="{{ url_for('static', filename=l.image) }}" alt="" loading="lazy">
+  {%- else -%}
+    <div class="media-placeholder">{{ icon(category_map[l.category].icon) }}</div>
+  {%- endif -%}
+{%- endmacro %}
+
+{#- The card used in search results, on the home page and anywhere listings are browsed. -#}
+{#- level is the heading level of the title: 3 under an h2 section (home), 2 directly under the page h1 (results). -#}
+{% macro listing_card(l, level=3) -%}
+<article class="card listing-card">
+  <div class="listing-card__media">{{ listing_media(l) }}</div>
+  <div class="listing-card__body">
+    <p class="listing-card__meta">
+      <span>{{ icon(category_map[l.category].icon) }}{{ category_map[l.category].label }}</span>
+      <span>{{ icon("map-pin") }}{{ l.location }}</span>
+    </p>
+    <h{{ level }} class="listing-card__title"><a href="{{ url_for('public.listing_detail', listing_id=l.id) }}">{{ l.title }}</a></h{{ level }}>
+    <p class="listing-card__excerpt">{{ l.summary }}</p>
+    {% if l.price %}<p class="listing-card__price">{{ l.price }}</p>{% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{#- Title block at the top of a page.
+      {{ page_header("Trip plan", lead="...", crumbs=[("Home", url_for("public.home")), ("Trip plan", none)]) }}
+    Use {% call page_header(...) %}<a class="btn">Action</a>{% endcall %} to add buttons on the right. -#}
+{% macro page_header(title, lead=none, crumbs=none) -%}
+<div class="page-header">
+  {% if crumbs %}
+  <nav aria-label="Breadcrumb">
+    <ol class="breadcrumbs">
+      {% for label, url in crumbs %}
+        {% if url %}<li><a href="{{ url }}">{{ label }}</a></li>{% else %}<li aria-current="page">{{ label }}</li>{% endif %}
+      {% endfor %}
+    </ol>
+  </nav>
+  {% endif %}
+  <div class="page-header__row">
+    <div>
+      <h1>{{ title }}</h1>
+      {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="cluster">{{ caller() }}</div>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{#- One form field with label, hint and error wired up for screen readers.
+      type: text, email, password, url, number, textarea, select
+      options (select only): list of (value, label). -#}
+{% macro field(name, label, type="text", value="", error=none, hint=none, optional=false, placeholder="", options=none, rows=5, autocomplete=none, full=false, extra_class="") -%}
+  {%- set fid = "f-" ~ name -%}
+  {%- set described = ((fid ~ "-hint ") if hint else "") ~ ((fid ~ "-error") if error else "") -%}
+  <div class="field{% if error %} field--error{% endif %}{% if full %} field--full{% endif %} {{ extra_class }}">
+    <label class="field__label" for="{{ fid }}">{{ label }}{% if optional %} <span class="field__opt">(optional)</span>{% endif %}</label>
+    {% if hint %}<p class="field__hint" id="{{ fid }}-hint">{{ hint }}</p>{% endif %}
+    {% if type == "textarea" %}
+      <textarea class="textarea" id="{{ fid }}" name="{{ name }}" rows="{{ rows }}" placeholder="{{ placeholder }}"
+        {%- if described.strip() %} aria-describedby="{{ described.strip() }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}>{{ value }}</textarea>
+    {% elif type == "select" %}
+      <select class="select" id="{{ fid }}" name="{{ name }}"
+        {%- if described.strip() %} aria-describedby="{{ described.strip() }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
+        {% for v, text in options %}<option value="{{ v }}" {% if v|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    {% else %}
+      <input class="input" id="{{ fid }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" placeholder="{{ placeholder }}"
+        {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+        {%- if described.strip() %} aria-describedby="{{ described.strip() }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}>
+    {% endif %}
+    {% if error %}<p class="field__error" id="{{ fid }}-error">{{ icon("error") }}{{ error }}</p>{% endif %}
+  </div>
+{%- endmacro %}
+
+{#- Keyword + category + location search. Used on the home page and the results page.
+    filters is the dict of current values (q, category, location); inline=true drops the
+    floating look for use above a results list. -#}
+{% macro search_form(filters=none, inline=false) -%}
+  {%- set f = filters or {"q": "", "category": "", "location": ""} -%}
+  {%- set cat_options = [("", "Any category")] -%}
+  {%- for slug, label, icon_name in categories %}{% set _ = cat_options.append((slug, label)) %}{% endfor -%}
+  {%- set loc_options = [("", "Any location")] -%}
+  {%- for loc in locations %}{% set _ = loc_options.append((loc, loc)) %}{% endfor -%}
+<form class="search-panel{% if inline %} search-panel--inline{% endif %}" action="{{ url_for('public.listings') }}" method="get" role="search">
+  {{ field("q", "Keyword", value=f.q, optional=true, placeholder="Hotel, dish or activity", extra_class="field--keyword") }}
+  {{ field("category", "Category", type="select", value=f.category, options=cat_options) }}
+  {{ field("location", "Location", type="select", value=f.location, options=loc_options) }}
+  <button class="btn btn--primary" type="submit">{{ icon("search") }}Search listings</button>
+</form>
+{%- endmacro %}
+
+{#- Message box. kind: success, info, warning, error. -#}
+{% macro alert(kind, text, title=none, dismissible=false) -%}
+<div class="alert alert--{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+  {{ icon(kind) }}
+  <div class="alert__body">{% if title %}<p class="alert__title">{{ title }}</p>{% endif %}<p>{{ text }}</p></div>
+  {% if dismissible %}<button class="alert__close" type="button" data-dismiss aria-label="Dismiss message">{{ icon("x") }}</button>{% endif %}
+</div>
+{%- endmacro %}
+
+{#- What to show when a list has nothing in it. Always say what to do next. -#}
+{% macro empty_state(title, text, icon_name="compass") -%}
+<div class="empty-state">
+  <span class="empty-state__icon">{{ icon(icon_name) }}</span>
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  {% if caller %}<div class="cluster">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{#- Number with a label, for dashboards. -#}
+{% macro stat(value, label, hint=none) -%}
+<div class="stat">
+  <p class="stat__value">{{ value }}</p>
+  <p class="stat__label">{{ label }}</p>
+  {% if hint %}<p class="stat__hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{#- Horizontal bar for report summaries. -#}
+{% macro meter(label, value, total) -%}
+<div class="meter">
+  <span class="meter__label">{{ label }}</span>
+  <span class="meter__track" role="img" aria-label="{{ value }} of {{ total }}"><span class="meter__bar" style="--pct: {{ (value / total * 100) | round | int if total else 0 }}%"></span></span>
+  <span class="meter__value">{{ value }}</span>
+</div>
+{%- endmacro %}
+
+{#- Hidden CSRF input. Prints nothing until Flask-WTF's CSRFProtect is switched on,
+    so every POST form can include it today and be protected later. -#}
+{% macro csrf_field() -%}
+  {%- if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif -%}
+{%- endmacro %}

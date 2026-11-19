@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% set page_title = "Trip plan" %}
+{% from "components/_macros.html" import page_header, empty_state, listing_media, status_badge with context %}
+{% from "components/_icons.html" import icon %}
+
+{% block content %}
+<div class="container">
+  {{ page_header("Trip plan", lead="Your plan is saved on this device. It holds up to " ~ max_trip_listings ~ " listings, and shows the latest details for each one.",
+      crumbs=[("Home", url_for("public.home")), ("Trip plan", none)]) }}
+
+  <section class="section--tight stack">
+    {% if items %}
+      <p><strong>{{ items | length }}</strong> of {{ max_trip_listings }} listings</p>
+      <ol>
+        {% for l in items %}
+        {# TODO(TripPlan owner): wire the buttons through data-trip-action (up, down, remove). #}
+        <li class="plan-item{% if l.status == 'withdrawn' %} plan-item--withdrawn{% endif %}">
+          <div class="plan-item__thumb">{{ listing_media(l) }}</div>
+          <div class="stack stack--sm">
+            <p class="plan-item__title">
+              {% if l.status == "published" %}<a href="{{ url_for('public.listing_detail', listing_id=l.id) }}">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}
+            </p>
+            <p class="text-small text-muted">{{ category_map[l.category].label }}, {{ l.location }}</p>
+            {% if l.status == "withdrawn" %}
+              <p class="text-small"><span class="badge badge--withdrawn">No longer available</span> The association withdrew this listing. Remove it from your plan.</p>
+            {% endif %}
+          </div>
+          <div class="cluster plan-item__actions">
+            <button class="btn btn--sm" type="button" data-trip-action="up" aria-label="Move {{ l.title }} up">{{ icon("arrow-up") }}</button>
+            <button class="btn btn--sm" type="button" data-trip-action="down" aria-label="Move {{ l.title }} down">{{ icon("arrow-down") }}</button>
+            <button class="btn btn--sm" type="button" data-trip-action="remove" aria-label="Remove {{ l.title }} from trip plan">{{ icon("trash") }}Remove</button>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      {% call empty_state("Your trip plan is empty", "Open a listing and choose Add to trip plan to start building your visit.", "route") %}
+        <a class="btn btn--primary" href="{{ url_for('public.listings') }}">Explore listings</a>
+      {% endcall %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

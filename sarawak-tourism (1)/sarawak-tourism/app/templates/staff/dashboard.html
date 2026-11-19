@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set page_title = "Dashboard" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header, stat, status_badge, empty_state with context %}
+
+{% block content %}
+<div class="container container--wide">
+  {% call page_header("Dashboard", lead="Welcome back, " ~ current_staff.name ~ ".") %}
+    <a class="btn btn--primary" href="{{ url_for('staff.listing_new') }}">Create listing</a>
+  {% endcall %}
+
+  <div class="stat-grid">
+    {{ stat(counts.by_status.get("published", 0), "Published listings", "Visible to tourists") }}
+    {{ stat(counts.by_status.get("pending_review", 0), "Waiting for review", "Need a second staff member") }}
+    {{ stat(counts.by_status.get("draft", 0), "Drafts", "Not yet submitted") }}
+    {{ stat(counts.feedback_by_status.get("new", 0), "New feedback", "Not yet read") }}
+  </div>
+
+  <section class="section stack" aria-labelledby="waiting">
+    <h2 id="waiting">Waiting for review</h2>
+    {% if waiting %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Listing</th><th scope="col">Category</th><th scope="col">Last editor</th><th scope="col">Updated</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+        <tbody>
+          {% for l in waiting %}
+          <tr>
+            <td class="table__title">{{ l.title }}</td>
+            <td>{{ category_map[l.category].label }}</td>
+            <td>{{ l.last_editor }}</td>
+            <td class="nowrap">{{ l.updated }}</td>
+            <td><a class="btn btn--sm" href="{{ url_for('staff.listings', status='pending_review') }}">Review</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state("Nothing is waiting for review", "Listings appear here after a staff member submits them for review.", "check") }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

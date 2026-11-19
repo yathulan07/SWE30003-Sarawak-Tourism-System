@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set page_title = title %}
+{% from "components/_macros.html" import page_header with context %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header stack">
+    <h1>{{ title }}</h1>
+    <p class="lead">{{ message }}</p>
+    <div class="cluster">
+      <a class="btn btn--primary" href="{{ url_for('public.home') }}">Go to the home page</a>
+      <a class="btn" href="{{ url_for('public.listings') }}">Explore listings</a>
+      {% if current_staff %}<a class="btn" href="{{ url_for('staff.dashboard') }}">Open the staff console</a>{% endif %}
+    </div>
+    <p class="text-small text-muted">Error {{ code }}</p>
+  </div>
+</div>
+{% endblock %}
