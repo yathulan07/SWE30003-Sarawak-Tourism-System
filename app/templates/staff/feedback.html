@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% set page_title = "Feedback" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header, status_badge, empty_state, csrf_field with context %}
+
+{% block content %}
+<div class="container container--wide">
+  {{ page_header("Feedback", lead="Messages from visitors about listings. Move each one from New to Reviewed to Addressed.") }}
+
+  <nav class="tabs" aria-label="Filter by status">
+    <a class="tabs__link" href="{{ url_for('staff.feedback') }}" {% if not status %}aria-current="page"{% endif %}>All <span class="count">{{ total }}</span></a>
+    {% for slug, label, badge in feedback_statuses %}
+    <a class="tabs__link" href="{{ url_for('staff.feedback', status=slug) }}" {% if status == slug %}aria-current="page"{% endif %}>{{ label }} <span class="count">{{ counts.get(slug, 0) }}</span></a>
+    {% endfor %}
+  </nav>
+
+  <section class="section--tight">
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Submitted</th><th scope="col">Listing</th><th scope="col">Message</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          {% for f in rows %}
+          {% set l = get_listing(f.listing_id) %}
+          <tr>
+            <td class="nowrap">{{ f.submitted }}</td>
+            <td class="table__title">{{ l.title }}</td>
+            <td>{{ f.message }}</td>
+            <td>{{ f.email or "Anonymous" }}</td>
+            <td>{{ status_badge(f.status, "feedback") }}</td>
+            <td>
+              {% if f.status != "addressed" %}
+              {% set next_status = "reviewed" if f.status == "new" else "addressed" %}
+              <form method="post" action="{{ url_for('staff.feedback_status', feedback_id=f.id) }}">
+                {{ csrf_field() }}<input type="hidden" name="status" value="{{ next_status }}">
+                <button class="btn btn--sm" type="submit">Mark as {{ next_status }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty_state("No feedback with this status", "Choose another status above. New messages appear under New.", "check") }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{#- Messages queued with flask.flash(text, category). Categories: success, info, warning, error. -#}
+{% from "components/_macros.html" import alert with context %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container {{ container_class }} flash-region">
+    {% for category, text in messages %}
+      {{ alert(category if category in ('success', 'warning', 'error', 'info') else 'info', text, dismissible=true) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}

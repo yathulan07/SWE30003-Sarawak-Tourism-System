@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set page_title = "Explore listings" %}
+{% from "components/_macros.html" import listing_card, search_form, page_header, empty_state with context %}
+
+{% block content %}
+{% set heading = category_map[filters.category].label if filters.category in category_map else "All listings" %}
+{% set heading = heading ~ (" in " ~ filters.location if filters.location else "") %}
+<div class="container">
+  {{ page_header(heading, crumbs=[("Home", url_for("public.home")), ("Explore", none)]) }}
+  {{ search_form(filters, inline=true) }}
+</div>
+
+<section class="section">
+  <div class="container stack">
+    <div class="cluster cluster--between">
+      <p aria-live="polite"><strong>{{ results | length }}</strong> {{ "listing" if results | length == 1 else "listings" }} found</p>
+      {% if filters.q or filters.category or filters.location %}
+      <a class="btn btn--ghost btn--sm" href="{{ url_for('public.listings') }}">Clear filters</a>
+      {% endif %}
+    </div>
+
+    {% if results %}
+      <div class="grid-cards">
+        {% for l in results %}{{ listing_card(l, level=2) }}{% endfor %}
+      </div>
+    {% else %}
+      {% call empty_state("No listings match your search", "Remove a filter or try a nearby town. Only published listings appear here.", "search") %}
+        <a class="btn btn--primary" href="{{ url_for('public.listings') }}">Show all listings</a>
+      {% endcall %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

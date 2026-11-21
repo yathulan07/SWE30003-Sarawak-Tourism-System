@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% set page_title = "Reports" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header, meter, stat with context %}
+
+{% block content %}
+<div class="container container--wide">
+  {{ page_header("Reports", lead="Summaries made from the current listings and feedback. Reports are generated when you open this page and are not stored.") }}
+
+  <div class="stat-grid">
+    {{ stat(total, "Listings in total") }}
+    {{ stat(counts.by_status.get("published", 0), "Published") }}
+    {{ stat(counts.feedback_by_status.values() | sum, "Feedback messages") }}
+  </div>
+
+  <section class="section stack" aria-labelledby="listing-summary">
+    <h2 id="listing-summary">Listing summary</h2>
+    <div class="grid-2">
+      <div class="card"><div class="card__body">
+        <h3>By status</h3>
+        {% for slug, label, badge in listing_statuses %}{{ meter(label, counts.by_status.get(slug, 0), total) }}{% endfor %}
+      </div></div>
+      <div class="card"><div class="card__body">
+        <h3>By category</h3>
+        {% for slug, label, icon_name in categories %}{{ meter(label, counts.by_category.get(slug, 0), total) }}{% endfor %}
+      </div></div>
+      <div class="card"><div class="card__body">
+        <h3>By location</h3>
+        {% for loc in locations %}{% if counts.by_location.get(loc) %}{{ meter(loc, counts.by_location.get(loc, 0), total) }}{% endif %}{% endfor %}
+      </div></div>
+    </div>
+  </section>
+
+  <section class="section stack" aria-labelledby="feedback-summary">
+    <h2 id="feedback-summary">Feedback summary</h2>
+    <div class="card"><div class="card__body">
+      <h3>By status</h3>
+      {% set fb_total = counts.feedback_by_status.values() | sum %}
+      {% for slug, label, badge in feedback_statuses %}{{ meter(label, counts.feedback_by_status.get(slug, 0), fb_total) }}{% endfor %}
+    </div></div>
+  </section>
+</div>
+{% endblock %}

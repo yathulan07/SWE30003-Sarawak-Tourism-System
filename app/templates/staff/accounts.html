@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set page_title = "Accounts" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header with context %}
+{# Administrator only. TODO(SessionManager owner): add create, edit role and deactivate controls. #}
+
+{% block content %}
+<div class="container container--wide">
+  {{ page_header("Accounts", lead="Staff accounts and their roles. Only administrators can see this page.") }}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for a in accounts %}
+        <tr>
+          <td class="table__title">{{ a.name }}</td>
+          <td>{{ a.email }}</td>
+          <td>{{ role_labels[a.role] }}</td>
+          <td>{% if a.active %}<span class="badge badge--published">Active</span>{% else %}<span class="badge badge--draft">Inactive</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
