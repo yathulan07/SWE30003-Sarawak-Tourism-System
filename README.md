@@ -7,7 +7,7 @@
 **Weight:** 15% of the unit grade · **Rubric:** 110 raw points  
 **Report limit:** 40 A4 pages, with the treatment of the Assignment 2 appendix still to be clarified
 
-> **Project status (14 November 2026):** Repository and starter Flask website are set up, the updated README and run instructions have been shared with the group, and the homepage runs locally. The feature routes and object-oriented domain classes are still a **scaffold**, not a completed implementation. Jiaqi and Michael have been asked to prepare the shared database and UI foundations; their delivery has not yet been verified.
+> **Project status (22 November 2026):** The initial GitHub Flask scaffold is committed and has previously run locally. **Jiaqi shared** an initial database package (`Sarawak_Tourism_ERD.png`, `Sarawak_Tourism_Initial_Database.docx`, `sarawak_tourism_schema.sql`), and **Michael shared** a separate Flask UI ZIP (`sarawak-tourism (1).zip`). Both are **drafts delivered for review, not confirmed final designs or verified integrated code**. The team still needs to confirm the database engine and agree on data-field/status mappings before merging modules.
 
 ## 1. Project overview
 
@@ -29,7 +29,7 @@ The **Sarawak Tourism Online System** is a tourism information and management we
 | Collaboration | Each member works on a separate `feature/...` branch from `main`, then submits a **pull request** for review and merging. |
 | Starting project | Shared Flask starter scaffold has been committed and pushed to `main`. The starter app has been launched locally at `http://127.0.0.1:5000/`. |
 
-**Not yet confirmed:** SQLite was proposed, **not yet approved by the entire group**. The final database technology and complete ER diagram/schema are pending. A local-device trip plan is part of Assignment 2's design baseline, not a new database decision.
+**Not yet confirmed:** Earlier discussions proposed **SQLite**; Jiaqi's delivered database **draft proposes MySQL 8.4**. No group confirmation of the database engine has been shown. An initial six-table ER diagram and MySQL schema exist, but final approval and execution/testing are pending. A local-device trip plan remains part of Assignment 2's design baseline.
 
 ## 3. Team allocation and branches
 
@@ -149,9 +149,9 @@ Everyone must test their own feature and provide evidence of both successful and
 
 These are **open decisions, not agreed facts**:
 
-- **Database engine:** Confirm SQLite (recommended for this coursework) or an alternative; Jiaqi to draw the ER diagram, define table/column names, PKs/FKs, relationships, and database initialization/seed strategy.
-- **Shared interfaces:** Agree on listing ID type, listing fields/status values, Python class methods, route URLs, API/data responses, and how TripPlan obtains current published listings.
-- **UI conventions:** Agree on final page wireframes, navigation, layout and shared CSS components. The existing green homepage is only a starter example.
+- **Database engine:** Decide whether to adopt **Jiaqi's MySQL 8.4 proposal** or adapt the draft for **SQLite**. MySQL-specific SQL cannot be used unchanged in SQLite. Review the six-table draft and agree on initialization, seed data, migrations and DB connector/dependencies.
+- **Shared interfaces:** Agree on listing IDs, field mappings, canonical category/status/role values, controller/service methods, route URLs, API response formats, and how TripPlan can request current listing details (including withdrawn status). See Section 9A for actual mismatches between the delivered drafts.
+- **UI conventions:** Review Michael's newly delivered UI, `docs/UI_GUIDE.md`, shared `base.html`, components and CSS. Decide whether to adopt its design conventions. His ZIP is **a separate Flask app**, not a ready-to-merge patch for the existing project.
 - **Validation conventions:** Agree on required fields, error messages, input limits, permissions and duplicate handling for all four implemented areas.
 - **Sample data:** Choose the set of Sarawak attractions, accommodations, restaurants and transportation listings for demonstrations.
 - **Coding and testing standards:** Agree on a Python code standard (for example PEP 8) and review/testing expectations; cite the selected standard in the report.
@@ -164,13 +164,54 @@ The following **requests and targets have been communicated in the group chat**.
 
 | Communication | Current status | Next action |
 | --- | --- | --- |
-| Asked **Jiaqi** to begin the initial database schema and draft ER diagram, including tables, fields, keys and relationships. | **Requested; draft pending** | Share an initial schema for team review before other modules rely on database field names. |
-| Asked **Michael** to begin the shared navigation bar, `base.html`, CSS and common page layout. | **Requested; common layout pending** | Share the initial UI structure so individual templates remain consistent. |
+| Asked **Jiaqi** to begin the initial database schema and draft ER diagram, including tables, fields, keys and relationships. | **Draft delivered:** version 0.1 ERD image, 6-page data dictionary, and MySQL DDL. **Not final or verified imported.** | Team reviews schema, chooses MySQL vs SQLite, agrees keys/status names and checks import on the selected database. |
+| Asked **Michael** to begin the shared navigation bar, `base.html`, CSS and common page layout. | **UI ZIP delivered:** layouts, templates, components, CSS, static assets, `UI_GUIDE.md`, sample data and demo routes. **Not confirmed merged.** | Review style, agree to adopt common templates and merge through a feature branch/PR without overwriting existing app files. |
 | Asked the remaining members to plan and code their assigned modules on feature branches without independently changing the shared database or common UI foundations. | **Instruction shared** | Start independent module logic and tests; agree on interfaces before integration. |
 | Shared the repository, Flask setup commands and local homepage example with the group. | **Shared** | Each member should independently clone, install and run the starter website. |
-| Proposed completing individual work by **“next Sunday or earlier”** to allow troubleshooting, integration, feedback and demonstration before the official deadline. | **Proposed internal target, not confirmed** | Specify the exact calendar date in the group chat. If “next Sunday” means **22 November 2026**, use that as the feature-completion target, leaving 23–26 November for integration, testing, evidence and the PDF. |
+| Proposed completing individual work by **“next Sunday or earlier”** to allow troubleshooting, integration, feedback and demonstration before the official deadline. | **Original proposed target was Sunday, 22 November 2026; confirmation/completion not verified** | Prioritise a current progress check and agree on immediate integration, testing, evidence and report milestones ahead of 27 November. |
 
 **Important:** The official submission deadline remains **Friday, 27 November 2026, 11:59 PM**. The internal target is a planning goal, not an extension or an official deadline.
+
+## 9A. Integration review of delivered drafts — 22 November 2026
+
+### Jiaqi's database draft v0.1 (proposed, **not formally confirmed**)
+
+- Provided: `Sarawak_Tourism_ERD.png`, `Sarawak_Tourism_Initial_Database.docx` (six pages), and `sarawak_tourism_schema.sql` (MySQL 8.4 SQL).
+- Six relational tables: `staff_accounts`, `staff_sessions`, `service_providers`, `tourism_listings`, `listing_images`, `feedback`.
+- Draft maintains anonymous tourists, device-local `TripPlan` of up to 50 distinct listing IDs, external booking, on-demand statistics and draft/review/publication rules; therefore **no `trip_plans` or `statistics` database table** is currently planned.
+- The SQL has foreign keys, uniqueness constraints, role/category/status checks and MySQL-specific syntax. It has **not been verified by running an import** in this review. Test it in an empty MySQL database before relying on it.
+- Database choice still needs a group decision: **MySQL 8.4 (Jiaqi's proposal) vs SQLite (earlier suggestion).** Use one engine throughout; do not mix the two schemas.
+
+### Michael's UI draft (delivered, **not merged or verified as backend functionality**)
+
+- Received as `sarawak-tourism (1).zip`. Its root `sarawak-tourism/` contains a **standalone Flask application** with `app/__init__.py`, `run.py`, `app/routes/public.py`, `app/routes/staff.py`, `app/templates/base.html`, reusable `components/`, `app/static/css/style.css`, `app/static/js/app.js`, visual assets and `docs/UI_GUIDE.md`.
+- The package provides layouts for public search, listing details, trip plan, feedback, staff login, management dashboard/listings, provider management, feedback review, reports and account screens. Eight Python files passed a **static syntax check**, but this is **not** evidence of runtime integration or successful execution.
+- Its `sample_data.py` and `auth_stub.py` are explicitly **demo placeholders**. Flash messages currently simulate some actions without persisting database changes. The preview login bypasses real authentication and must be removed/replaced. The example dev secret key, stub CSRF helper and UI preview mode must not remain in the final submitted implementation.
+- **Do not upload or extract Michael's entire ZIP over the existing repository**: files such as `app/__init__.py`, `run.py`, route modules and `README.md` conflict with the team's starter. Merge the UI assets/templates and the necessary route changes **selectively through Michael's feature branch and a reviewed pull request**.
+
+### Field/value mismatches to resolve before connecting UI to database
+
+| Draft UI vocabulary | Draft database vocabulary | Action |
+| --- | --- | --- |
+| Listing `id` | `tourism_listings.listing_id` | Standardise on one canonical ID; map before rendering |
+| `price` | `price_info` | Map fields in a controller/view model |
+| `hours` | `opening_hours` | Map fields in a controller/view model |
+| `summary` | No standalone summary column | Derive a preview from description or agree on adding the field |
+| Category slugs `attractions`, `accommodation`, `restaurants`, `transport`, `activities`, `events` | `Attraction`, `Accommodation`, `Restaurant`, `Transport`, `Activity`, `Event` | Define conversion or adopt one consistent set |
+| Listing statuses `draft`, `pending_review`, `published`, `withdrawn` | `Draft`, `Pending Review`, `Published`, `Withdrawn` | Define conversion or adopt one consistent set |
+| Feedback statuses `new`, `reviewed`, `addressed` | `New`, `Reviewed`, `Addressed` | Define conversion or adopt one consistent set |
+| Role values `management_user`, `administrator` | `ManagementUser`, `Administrator` | Define conversion or adopt one consistent set |
+| `last_editor` display text | `last_edited_by` integer FK | Resolve staff member from ID, not their displayed name |
+| Sample trip-plan IDs in `sample_data.py` | No `trip_plans` table (deliberate) | Implement device-local persistence and fetch current listing details by ID |
+
+**Trip planning implementation note:** The UI's POST “Add to trip plan” currently only displays a success flash; it does not change the saved plan. The template also displays sample IDs rather than this device's actual list. The TripPlan owner must implement add/remove/reorder/duplicate/50-limit logic and local persistence, then fetch current listing statuses from a shared listing service or agreed read-only API. A browser-side storage plan cannot be updated directly by a server-only Flask POST without an agreed mechanism.
+
+### Immediate agreement needed from the group
+
+1. **Choose the final database engine** and approve/correct Jiaqi's schema; record the decision in Section 2 only after confirmation.
+2. **Approve the shared UI and integration method** for Michael's assets; do not replace the application's OO domain/service/controller structure with a second standalone app by accident.
+3. Agree on a **canonical field/status contract**, database access layer and public listing retrieval API before the TripPlan, Search, Management and Feedback branches start depending on the same data.
+4. Ask each member to submit their changes through their branch/PR and provide a working demonstration, tests and screenshots. Record the actual progress separately from the existence of draft ZIP/documents.
 
 ## 10. Assignment 3 marking and submission checklist
 
