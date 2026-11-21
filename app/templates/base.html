@@ -1,25 +1,47 @@
+{#- Base layout. Every page extends this file.
+
+    Set these at the top of a child template (outside any block):
+      {% set page_title = "Explore" %}          shown in the browser tab; leave unset on the home page
+      {% set nav_area = "staff" %}              "public" (default) or "staff"; picks the nav bar and colour
+      {% set container_class = "container--wide" %}   optional; use for table-heavy staff pages
+
+    Then fill the blocks:
+      {% block content %} ... {% endblock %}    required
+      {% block head_extra %} ... {% endblock %} optional: extra <link>/<meta> for one page
+      {% block scripts %} ... {% endblock %}    optional: page-specific <script> tags
+
+    Inside content, wrap each band of the page in <div class="container"> (full-width
+    backgrounds sit outside the container) and put vertical spacing on a .section. -#}
+{% set nav_area = nav_area | default("public") %}
+{% set container_class = container_class | default("") %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Explore Sarawak{% endblock %}</title>
+  <title>{% if page_title %}{{ page_title }} | {% endif %}{% if nav_area == "staff" %}Staff console | {% endif %}{{ site_name }}</title>
+  <meta name="description" content="{{ page_description | default('Find places to stay, eat and explore in Sarawak, build a trip plan and book with the provider.') }}">
+  <meta name="theme-color" content="{{ '#134A3C' if nav_area == 'staff' else '#1D2233' }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/zilla-slab-latin-700-normal.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-latin-400-normal.woff2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script>document.documentElement.classList.add("js");</script>
+  {% block head_extra %}{% endblock %}
 </head>
-<body>
-  <header>
-    <nav class="nav">
-      <a class="brand" href="{{ url_for('public.home') }}">Explore Sarawak</a>
-      <div class="links">
-        <a href="{{ url_for('public.listings') }}">Explore</a>
-        <a href="{{ url_for('trip_plan.trip_plan') }}">Trip plan</a>
-        <a href="{{ url_for('feedback.feedback') }}">Feedback</a>
-        <a href="{{ url_for('auth.login') }}">Staff login</a>
-        <a href="{{ url_for('management.management') }}">Management</a>
-      </div>
-    </nav>
-  </header>
-  <main>{% block content %}{% endblock %}</main>
-  <footer>SWE30003 Assignment 3 · Project starter only</footer>
+<body class="area-{{ nav_area }}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  {% include "components/_navbar.html" %}
+
+  <main id="main" class="site-main">
+    {% include "components/_flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "components/_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>
