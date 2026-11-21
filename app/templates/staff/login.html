@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% set page_title = "Staff sign in" %}
+{% from "components/_macros.html" import page_header, field, alert, csrf_field with context %}
+
+{% block content %}
+<div class="container container--narrow">
+  {{ page_header("Staff sign in", lead="Use the account an administrator created for you.") }}
+
+  <form class="form-card stack" method="post" novalidate>
+    {{ csrf_field() }}
+    {% if error %}{{ alert("error", error) }}{% endif %}
+    {{ field("email", "Email", type="email", autocomplete="username") }}
+    {{ field("password", "Password", type="password", autocomplete="current-password") }}
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Sign in</button>
+    </div>
+    <p class="text-small text-muted">There is no sign-up page. Ask an administrator if you need an account.</p>
+  </form>
+
+  {% if config.UI_PREVIEW %}
+  <div class="form-card stack" style="margin-top: var(--space-5)">
+    <h2>Preview the staff console</h2>
+    <p class="text-small text-muted">Sign-in is not connected to SessionManager yet. These buttons open the console with a sample account so you can see every page.</p>
+    <div class="cluster">
+      <form method="post" action="{{ url_for('staff.preview_login') }}">
+        {{ csrf_field() }}<input type="hidden" name="role" value="management_user">
+        <button class="btn" type="submit">Preview as management user</button>
+      </form>
+      <form method="post" action="{{ url_for('staff.preview_login') }}">
+        {{ csrf_field() }}<input type="hidden" name="role" value="administrator">
+        <button class="btn" type="submit">Preview as administrator</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

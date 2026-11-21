@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% set page_title = "Send feedback" %}
+{% from "components/_macros.html" import page_header, field, alert, csrf_field with context %}
+
+{% block content %}
+<div class="container container--narrow">
+  {{ page_header("Send feedback", lead="Tell us what is wrong or out of date. Staff will review your message.",
+      crumbs=[("Home", url_for("public.home")), (listing.title, url_for("public.listing_detail", listing_id=listing.id)), ("Feedback", none)]) }}
+
+  <form class="form-card stack" method="post" novalidate>
+    {{ csrf_field() }}
+    {% if errors %}{{ alert("error", "Fix the highlighted fields and send your feedback again.") }}{% endif %}
+
+    <p><span class="text-muted">About</span><br><strong>{{ listing.title }}</strong></p>
+
+    {{ field("message", "What should we know?", type="textarea", value=values.message, error=errors.message,
+             placeholder="For example: the opening hours have changed") }}
+    {{ field("email", "Email", type="email", value=values.email, error=errors.email, optional=true,
+             hint="Add your email only if you want a reply. Feedback is anonymous otherwise.", autocomplete="email") }}
+
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Send feedback</button>
+      <a class="btn" href="{{ url_for('public.listing_detail', listing_id=listing.id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
