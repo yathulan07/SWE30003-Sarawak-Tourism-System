@@ -4,7 +4,7 @@ This connects Michael's templates with the EXISTING group's 11 class files.
 It does not implement database access or final staff authentication.
 The team's original placeholder blueprints are still accessible at /starter/...
 """
-from flask import Flask, render_template
+from flask import Flask, render_template, session
 from . import constants as c
 from . import sample_data
 from .auth_stub import get_current_staff
@@ -52,7 +52,7 @@ def create_app(test_config=None):
             "max_trip_listings": c.MAX_TRIP_LISTINGS,
             "role_labels": c.ROLES,
             "current_staff": get_current_staff(),
-            "trip_count": len(sample_data.TRIP_PLAN_IDS),
+            "trip_count": len(session.get("trip_plan_ids", [])),
             "new_feedback_count": sample_data.new_feedback_count(),
             "get_provider": sample_data.get_provider,
         }

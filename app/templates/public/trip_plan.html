@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set page_title = "Trip plan" %}
-{% from "components/_macros.html" import page_header, empty_state, listing_media, status_badge with context %}
+{% from "components/_macros.html" import page_header, empty_state, listing_media, status_badge, csrf_field with context %}
 {% from "components/_icons.html" import icon %}
 
 {% block content %}
@@ -13,22 +13,30 @@
       <p><strong>{{ items | length }}</strong> of {{ max_trip_listings }} listings</p>
       <ol>
         {% for l in items %}
-        {# TODO(TripPlan owner): wire the buttons through data-trip-action (up, down, remove). #}
-        <li class="plan-item{% if l.status == 'withdrawn' %} plan-item--withdrawn{% endif %}">
+        <li class="plan-item{% if l.status != 'published' %} plan-item--withdrawn{% endif %}">
           <div class="plan-item__thumb">{{ listing_media(l) }}</div>
           <div class="stack stack--sm">
             <p class="plan-item__title">
               {% if l.status == "published" %}<a href="{{ url_for('public.listing_detail', listing_id=l.id) }}">{{ l.title }}</a>{% else %}{{ l.title }}{% endif %}
             </p>
             <p class="text-small text-muted">{{ category_map[l.category].label }}, {{ l.location }}</p>
-            {% if l.status == "withdrawn" %}
-              <p class="text-small"><span class="badge badge--withdrawn">No longer available</span> The association withdrew this listing. Remove it from your plan.</p>
+            {% if l.status != "published" %}
+              <p class="text-small"><span class="badge badge--withdrawn">No longer available</span> This listing is no longer published. You can remove it from your plan.</p>
             {% endif %}
           </div>
           <div class="cluster plan-item__actions">
-            <button class="btn btn--sm" type="button" data-trip-action="up" aria-label="Move {{ l.title }} up">{{ icon("arrow-up") }}</button>
-            <button class="btn btn--sm" type="button" data-trip-action="down" aria-label="Move {{ l.title }} down">{{ icon("arrow-down") }}</button>
-            <button class="btn btn--sm" type="button" data-trip-action="remove" aria-label="Remove {{ l.title }} from trip plan">{{ icon("trash") }}Remove</button>
+            <form method="post" action="{{ url_for('public.trip_edit', listing_id=l.id, action='up') }}">
+              {{ csrf_field() }}
+              <button class="btn btn--sm" type="submit" {% if loop.first %}disabled{% endif %} aria-label="Move {{ l.title }} up">{{ icon("arrow-up") }}</button>
+            </form>
+            <form method="post" action="{{ url_for('public.trip_edit', listing_id=l.id, action='down') }}">
+              {{ csrf_field() }}
+              <button class="btn btn--sm" type="submit" {% if loop.last %}disabled{% endif %} aria-label="Move {{ l.title }} down">{{ icon("arrow-down") }}</button>
+            </form>
+            <form method="post" action="{{ url_for('public.trip_edit', listing_id=l.id, action='remove') }}" data-confirm="Remove this listing from your trip plan?">
+              {{ csrf_field() }}
+              <button class="btn btn--sm" type="submit" aria-label="Remove {{ l.title }} from trip plan">{{ icon("trash") }}Remove</button>
+            </form>
           </div>
         </li>
         {% endfor %}
