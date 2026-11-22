@@ -9,6 +9,7 @@ import hmac
 import secrets
 
 from .. import sample_data as data
+from ..services.trip_plan_listing_adapter import get_listing_for_plan
 from ..domain.trip_plan import (
     TripPlan, TripPlanError, DuplicateListingError, PlanFullError, MissingListingError
 )
@@ -54,16 +55,12 @@ def _require_trip_csrf():
 
 def _plan_listing(listing_id):
     """Refresh a saved ID from the catalogue, including withdrawn listings."""
-    listing = data.get_listing(listing_id)  # Adapter: replace when MySQL is ready.
+    listing = get_listing_for_plan(listing_id)
     if listing is None:
         return {"id": listing_id, "title": f"Unavailable listing #{listing_id}",
                 "category": "attractions", "location": "Not available", "image": None,
                 "summary": "This listing can no longer be found.", "status": "withdrawn"}
-    # The UI currently uses lower-case slugs; the MySQL database stores
-    # title-case states. Normalise for the shared templates only.
-    result = dict(listing)
-    result["status"] = str(result.get("status", "")).lower().replace(" ", "_")
-    return result
+    return listing
 
 
 
@@ -98,7 +95,7 @@ def listing_detail(listing_id):
 def trip_add(listing_id):
     """Validate and add a currently published listing to the visitor's plan."""
     _require_trip_csrf()
-    listing = data.get_listing(listing_id)  # Future: ListingCatalogue.get_listing()
+    listing = get_listing_for_plan(listing_id)
     if listing is None:
         abort(404)
     if str(listing.get("status", "")).lower() != "published":
