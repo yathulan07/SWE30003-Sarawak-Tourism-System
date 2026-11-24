@@ -46,7 +46,7 @@ class TripPlanUnitTests(unittest.TestCase):
 
 class TripPlanFlaskTests(unittest.TestCase):
     def setUp(self):
-        self.app = create_app({"TESTING": True, "SECRET_KEY": "trip-test-secret"})
+        self.app = create_app({"DATA_BACKEND": "sample", "UI_PREVIEW": True, "TESTING": True, "SECRET_KEY": "trip-test-secret"})
         self.client = self.app.test_client()
 
     def _token(self, path):

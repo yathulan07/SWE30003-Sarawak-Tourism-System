@@ -4,7 +4,7 @@ from app import create_app
 
 class SmokeTests(unittest.TestCase):
     def setUp(self):
-        self.client = create_app({"TESTING": True}).test_client()
+        self.client = create_app({"DATA_BACKEND": "sample", "UI_PREVIEW": True, "TESTING": True}).test_client()
 
     def test_home_page(self):
         response = self.client.get("/")
