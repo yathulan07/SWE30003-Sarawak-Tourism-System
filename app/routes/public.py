@@ -1,14 +1,13 @@
 """Tourist-facing pages. No sign-in needed.
 
-These routes are thin on purpose: each one should end up calling UserController
-(search -> Listing, trip plan -> TripPlan, feedback -> Feedback). The sample_data
-calls below are placeholders for those collaborators.
+Public pages and Trip Planning share the configured MySQL catalogue. Feedback
+submission remains a placeholder owned by the feedback module's author.
 """
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 import hmac
 import secrets
 
-from .. import sample_data as data
+from ..services.listing_data import listing_data as data
 from ..services.trip_plan_listing_adapter import get_listing_for_plan
 from ..domain.trip_plan import (
     TripPlan, TripPlanError, DuplicateListingError, PlanFullError, MissingListingError
@@ -85,8 +84,12 @@ def listing_detail(listing_id):
     listing = data.get_listing(listing_id)
     if listing is None or listing["status"] != "published":
         abort(404)
+    provider = data.get_provider(listing["provider_id"])
+    if provider and current_app.config["DATA_BACKEND"] == "mysql":
+        provider = {**provider, "phone": listing.get("contact_phone") or "",
+                    "email": listing.get("contact_email") or ""}
     return render_template(
-        "public/listing_detail.html", listing=listing, provider=data.get_provider(listing["provider_id"]),
+        "public/listing_detail.html", listing=listing, provider=provider,
         csrf_token=trip_csrf_token
     )
 

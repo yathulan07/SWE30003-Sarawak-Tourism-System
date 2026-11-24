@@ -1,14 +1,21 @@
 """Staff console. Every route except login needs a signed-in staff member.
 
-UI only: POST routes flash a message and redirect, but nothing is saved yet.
-Wire each one to UserController, which asks SessionManager for permission first.
+Login/logout, sessions, permission checks and the accounts list are connected.
+Listing/feedback writes and reports below remain the other owners' UI stubs.
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 
 from .. import sample_data as data
-from ..auth_stub import admin_required, authenticate, end_session, get_current_staff, staff_required, start_preview
+from ..auth import (admin_required, authenticate, end_session, get_current_staff,
+                    require_csrf, safe_next, staff_required, start_preview)
 
 bp = Blueprint("staff", __name__)
+
+
+@bp.before_request
+def protect_staff_forms():
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        require_csrf()
 
 
 # --- Sign in and out -------------------------------------------------------
@@ -18,9 +25,9 @@ def login():
         return redirect(url_for("staff.dashboard"))
     error = None
     if request.method == "POST":
-        if authenticate(request.form.get("email", ""), request.form.get("password", "")):
-            return redirect(request.args.get("next") or url_for("staff.dashboard"))
-        error = "Email or password is incorrect. Check both and try again."
+        if authenticate(request.form.get("username", ""), request.form.get("password", "")):
+            return redirect(safe_next(request.args.get("next")))
+        error = "Username or password is incorrect, or the account is inactive."
     return render_template("staff/login.html", error=error)
 
 
@@ -150,4 +157,13 @@ def reports():
 @bp.get("/accounts")
 @admin_required
 def accounts():
-    return render_template("staff/accounts.html", accounts=data.STAFF_ACCOUNTS)
+    if current_app.config["DATA_BACKEND"] == "mysql":
+        rows = current_app.extensions["database"].fetch_all(
+            "SELECT staff_id, username, full_name, role, is_active "
+            "FROM staff_accounts ORDER BY username")
+        accounts = [{"name": row["full_name"], "username": row["username"],
+                     "role": "administrator" if row["role"] == "Administrator" else "management_user",
+                     "active": bool(row["is_active"])} for row in rows]
+    else:
+        accounts = data.STAFF_ACCOUNTS
+    return render_template("staff/accounts.html", accounts=accounts)
