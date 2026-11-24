@@ -9,6 +9,12 @@
 
 > **Project status (22 November 2026):** The initial GitHub Flask scaffold is committed and has previously run locally. **Jiaqi shared** an initial database package (`Sarawak_Tourism_ERD.png`, `Sarawak_Tourism_Initial_Database.docx`, `sarawak_tourism_schema.sql`), and **Michael shared** a separate Flask UI ZIP (`sarawak-tourism (1).zip`). Both are **drafts delivered for review, not confirmed final designs or verified integrated code**. The team still needs to confirm the database engine and agree on data-field/status mappings before merging modules.
 
+## Current database/authentication setup — 24 November 2026
+
+Jiaqi's MySQL connection, shared listing retrieval, staff authentication and permissions are implemented in this branch. **66 tests passed, including 26 using real MySQL 8.4.13.** Follow [DATABASE_AUTH_SETUP.md](docs/integration/DATABASE_AUTH_SETUP.md) before running the website. The default now requires MySQL settings and a secret in .env; sample mode is explicit.
+
+See [implementation notes](docs/design/DATABASE_AUTH_IMPLEMENTATION.md) and [test evidence](docs/testing/DATABASE_AUTH_RESULTS.md). Listing/feedback writes and reports in this snapshot remain their owners' UI placeholders. The dated coordination notes below describe earlier planning checkpoints; their statements about an undecided engine or unimplemented database/authentication are superseded by this update. This package has not been pushed to GitHub.
+
 ## 1. Project overview
 
 The **Sarawak Tourism Online System** is a tourism information and management website. Tourists will discover and view published attractions and services, organise a personal trip plan, follow external provider booking links, and submit feedback. Authorised staff will manage and approve listings, handle feedback, and view basic summaries.
