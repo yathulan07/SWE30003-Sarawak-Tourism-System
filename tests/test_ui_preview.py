@@ -5,7 +5,7 @@ from app import create_app
 
 class PreviewSmokeTests(unittest.TestCase):
     def setUp(self):
-        self.client = create_app({"TESTING": True}).test_client()
+        self.client = create_app({"DATA_BACKEND": "sample", "UI_PREVIEW": True, "TESTING": True}).test_client()
 
     def test_visitor_pages(self):
         for path in ("/", "/listings", "/listings/1", "/trip-plan", "/styleguide"):
@@ -16,7 +16,8 @@ class PreviewSmokeTests(unittest.TestCase):
 
     def test_login_and_static_css(self):
         self.assertEqual(self.client.get("/staff/login").status_code, 200)
-        self.assertEqual(self.client.get("/static/css/style.css").status_code, 200)
+        with self.client.get("/static/css/style.css") as response:
+            self.assertEqual(response.status_code, 200)
 
     def test_legacy_starter_paths_are_preserved(self):
         for path in ("/starter/login", "/starter/management", "/starter/feedback", "/starter/trip-plan"):

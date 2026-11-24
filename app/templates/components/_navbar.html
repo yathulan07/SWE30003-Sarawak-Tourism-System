@@ -57,6 +57,7 @@
         </div>
         <a class="navbar__btn" href="{{ url_for('public.home') }}">View public site</a>
         <form method="post" action="{{ url_for('staff.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="navbar__btn" type="submit">Sign out</button>
         </form>
       {% elif current_staff %}

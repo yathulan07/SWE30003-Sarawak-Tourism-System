@@ -2,7 +2,7 @@
 {% set page_title = "Listings" %}
 {% set nav_area = "staff" %}
 {% set container_class = "container--wide" %}
-{% from "components/_macros.html" import page_header, status_badge, empty_state with context %}
+{% from "components/_macros.html" import page_header, status_badge, empty_state, csrf_field with context %}
 
 {% block content %}
 <div class="container container--wide">
@@ -40,11 +40,13 @@
                 {% if l.status == "pending_review" %}
                   {% set own = l.last_editor == current_staff.name %}
                   <form method="post" action="{{ url_for('staff.listing_publish', listing_id=l.id) }}">
+                    {{ csrf_field() }}
                     <button class="btn btn--primary btn--sm" type="submit" {% if own %}disabled aria-describedby="own-{{ l.id }}"{% endif %}>Publish<span class="sr-only"> {{ l.title }}</span></button>
                   </form>
                   {% if own %}<p class="text-small text-muted" id="own-{{ l.id }}">You edited this, so another staff member must publish it.</p>{% endif %}
                 {% elif l.status == "published" %}
                   <form method="post" action="{{ url_for('staff.listing_withdraw', listing_id=l.id) }}" data-confirm="Withdraw this listing? Tourists will no longer see it, and trip plans will show it as unavailable.">
+                    {{ csrf_field() }}
                     <button class="btn btn--danger btn--sm" type="submit">Withdraw<span class="sr-only"> {{ l.title }}</span></button>
                   </form>
                 {% endif %}

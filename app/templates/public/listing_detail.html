@@ -25,6 +25,9 @@
         <dl class="detail-list">
           <div class="detail-list__row"><dt>Category</dt><dd>{{ category_map[listing.category].label }}</dd></div>
           <div class="detail-list__row"><dt>Location</dt><dd>{{ listing.location }}</dd></div>
+          {% if listing.address %}<div class="detail-list__row"><dt>Address</dt><dd>{{ listing.address }}</dd></div>{% endif %}
+          {% if not provider and listing.contact_phone %}<div class="detail-list__row"><dt>Phone</dt><dd>{{ listing.contact_phone }}</dd></div>{% endif %}
+          {% if not provider and listing.contact_email %}<div class="detail-list__row"><dt>Email</dt><dd>{{ listing.contact_email }}</dd></div>{% endif %}
           {% if listing.price %}<div class="detail-list__row"><dt>Price</dt><dd>{{ listing.price }}</dd></div>{% endif %}
           {% if listing.hours %}<div class="detail-list__row"><dt>Opening hours</dt><dd>{{ listing.hours }}</dd></div>{% endif %}
           {% if listing.facilities %}<div class="detail-list__row"><dt>Facilities</dt><dd>{{ listing.facilities | join(", ") }}</dd></div>{% endif %}
@@ -36,8 +39,8 @@
         <h2 id="provider">Provider</h2>
         <dl class="detail-list">
           <div class="detail-list__row"><dt>Name</dt><dd>{{ provider.name }}</dd></div>
-          <div class="detail-list__row"><dt>Phone</dt><dd><a href="tel:{{ provider.phone | replace(' ', '') }}">{{ provider.phone }}</a></dd></div>
-          <div class="detail-list__row"><dt>Email</dt><dd><a href="mailto:{{ provider.email }}">{{ provider.email }}</a></dd></div>
+          <div class="detail-list__row"><dt>Phone</dt><dd>{% if provider.phone %}<a href="tel:{{ provider.phone | replace(' ', '') }}">{{ provider.phone }}</a>{% else %}Not provided{% endif %}</dd></div>
+          <div class="detail-list__row"><dt>Email</dt><dd>{% if provider.email %}<a href="mailto:{{ provider.email }}">{{ provider.email }}</a>{% else %}Not provided{% endif %}</dd></div>
           <div class="detail-list__row"><dt>Address</dt><dd>{{ provider.address }}</dd></div>
         </dl>
       </section>
@@ -62,8 +65,8 @@
           {% elif provider %}
             <div class="stack stack--sm">
               <p><strong>Contact the provider to book</strong></p>
-              <p class="text-small">{{ icon("phone") }} <a href="tel:{{ provider.phone | replace(' ', '') }}">{{ provider.phone }}</a></p>
-              <p class="text-small">{{ icon("mail") }} <a href="mailto:{{ provider.email }}">{{ provider.email }}</a></p>
+              {% if provider.phone %}<p class="text-small">{{ icon("phone") }} <a href="tel:{{ provider.phone | replace(' ', '') }}">{{ provider.phone }}</a></p>{% endif %}
+              {% if provider.email %}<p class="text-small">{{ icon("mail") }} <a href="mailto:{{ provider.email }}">{{ provider.email }}</a></p>{% endif %}
             </div>
           {% endif %}
 

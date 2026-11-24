@@ -7,7 +7,7 @@ from app.services.trip_plan_listing_adapter import normalize_listing
 
 class DetailedTripPlanTests(unittest.TestCase):
     def setUp(self):
-        self.app = create_app({"TESTING": True, "SECRET_KEY": "testing-only"})
+        self.app = create_app({"DATA_BACKEND": "sample", "UI_PREVIEW": True, "TESTING": True, "SECRET_KEY": "testing-only"})
         self.client = self.app.test_client()
 
     def test_listing_ids_cannot_be_mutated_by_callers(self):

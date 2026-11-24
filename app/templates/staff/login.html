@@ -9,7 +9,7 @@
   <form class="form-card stack" method="post" novalidate>
     {{ csrf_field() }}
     {% if error %}{{ alert("error", error) }}{% endif %}
-    {{ field("email", "Email", type="email", autocomplete="username") }}
+    {{ field("username", "Username", autocomplete="username") }}
     {{ field("password", "Password", type="password", autocomplete="current-password") }}
     <div class="form-actions">
       <button class="btn btn--primary" type="submit">Sign in</button>
@@ -17,7 +17,7 @@
     <p class="text-small text-muted">There is no sign-up page. Ask an administrator if you need an account.</p>
   </form>
 
-  {% if config.UI_PREVIEW %}
+  {% if config.UI_PREVIEW and config.DATA_BACKEND == 'sample' %}
   <div class="form-card stack" style="margin-top: var(--space-5)">
     <h2>Preview the staff console</h2>
     <p class="text-small text-muted">Sign-in is not connected to SessionManager yet. These buttons open the console with a sample account so you can see every page.</p>
