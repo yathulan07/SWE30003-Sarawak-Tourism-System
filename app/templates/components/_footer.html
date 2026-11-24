@@ -1,0 +1,29 @@
+<footer class="footer">
+  <div class="weave-band" aria-hidden="true"></div>
+  <div class="container {{ container_class }}">
+    <div class="footer__inner">
+      <div>
+        <h2>{{ site_name }}</h2>
+        <p>Staff at the tourism association review every listing before it goes live. If a price, opening time or contact detail looks out of date, open the listing and send feedback.</p>
+      </div>
+      <div>
+        <h2>For visitors</h2>
+        <ul class="footer__list">
+          <li><a href="{{ url_for('public.listings') }}">Explore listings</a></li>
+          <li><a href="{{ url_for('public.trip_plan') }}">Trip plan</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>For staff</h2>
+        <ul class="footer__list">
+          {% if current_staff %}
+          <li><a href="{{ url_for('staff.dashboard') }}">Staff console</a></li>
+          {% else %}
+          <li><a href="{{ url_for('staff.login') }}">Staff sign in</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <p class="footer__legal">Sarawak Tourism Online System. Built for SWE30003 by SwinSoft Consulting.</p>
+  </div>
+</footer>

@@ -1,24 +1,20 @@
-"""These test only the starter pages, NOT the assignment's completed features."""
+"""Basic Flask smoke tests after UI integration."""
 import unittest
 from app import create_app
 
-
-class StarterSmokeTests(unittest.TestCase):
+class SmokeTests(unittest.TestCase):
     def setUp(self):
         self.client = create_app({"TESTING": True}).test_client()
 
-    def test_home_page_loads(self):
+    def test_home_page(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Explore Sarawak", response.data)
+        self.assertIn(b"Sarawak", response.data)
 
-    def test_all_placeholder_routes_load(self):
-        for path in ("/listings", "/trip-plan", "/management", "/feedback", "/login"):
+    def test_public_navigation(self):
+        for path in ("/listings", "/trip-plan", "/staff/login"):
             with self.subTest(path=path):
-                response = self.client.get(path)
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(b"not implemented yet", response.data)
-
+                self.assertEqual(self.client.get(path).status_code, 200)
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set page_title = "Providers" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header with context %}
+{# TODO(Provider owner): add "Add provider" and "Edit" controls once the routes exist. Reuse the field macro and form-card. #}
+
+{% block content %}
+<div class="container container--wide">
+  {{ page_header("Providers", lead="Businesses and organisations that offer the listings. Each listing links to at most one provider.") }}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Address</th><th scope="col" class="num">Listings</th></tr></thead>
+      <tbody>
+        {% for p in providers %}
+        <tr>
+          <td class="table__title">{{ p.name }}</td>
+          <td class="nowrap">{{ p.phone }}</td>
+          <td>{{ p.email }}</td>
+          <td>{{ p.address }}</td>
+          <td class="num">{{ p.listings }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

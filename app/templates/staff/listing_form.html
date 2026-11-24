@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set page_title = "Edit listing" if listing else "Create listing" %}
+{% set nav_area = "staff" %}
+{% set container_class = "container--wide" %}
+{% from "components/_macros.html" import page_header, field, alert, csrf_field with context %}
+
+{% block content %}
+{% set cat_options = [("", "Choose a category")] %}
+{% for slug, label, icon_name in categories %}{% set _ = cat_options.append((slug, label)) %}{% endfor %}
+{% set loc_options = [("", "Choose a location")] %}
+{% for loc in locations %}{% set _ = loc_options.append((loc, loc)) %}{% endfor %}
+{% set prov_options = [("", "No provider")] %}
+{% for p in providers %}{% set _ = prov_options.append((p.id, p.name)) %}{% endfor %}
+
+<div class="container container--wide">
+  {{ page_header("Edit listing" if listing else "Create listing",
+      crumbs=[("Listings", url_for("staff.listings")), ("Edit" if listing else "Create", none)]) }}
+
+  <form class="form-card stack" method="post" novalidate>
+    {{ csrf_field() }}
+    {% if errors %}{{ alert("error", "Fix the highlighted fields, then save again.") }}{% endif %}
+
+    <div class="form-grid">
+      {{ field("title", "Title", value=values.title, error=errors.title, full=true) }}
+      {{ field("category", "Category", type="select", options=cat_options, value=values.category, error=errors.category) }}
+      {{ field("location", "Location", type="select", options=loc_options, value=values.location, error=errors.location) }}
+      {{ field("summary", "Short summary", value=values.summary, hint="One sentence shown on search result cards.", full=true) }}
+      {{ field("description", "Description", type="textarea", rows=6, value=values.description, error=errors.description, full=true) }}
+      {{ field("price", "Price", value=values.price, optional=true, placeholder="From RM 180 per night") }}
+      {{ field("hours", "Opening hours", value=values.hours, optional=true, placeholder="Daily 9:00 to 17:00") }}
+      {{ field("facilities", "Facilities", type="textarea", rows=4, optional=true, hint="One facility per line.",
+               value=(values.facilities if values.facilities is string else (values.facilities or []) | join("\n"))) }}
+      {{ field("image", "Image file names", type="textarea", rows=4, optional=true, hint="One file name per line. Files are checked when uploaded.", value=values.image or "") }}
+      {{ field("provider_id", "Service provider", type="select", options=prov_options, value=values.provider_id, optional=true) }}
+      {{ field("booking_url", "Booking link", type="url", value=values.booking_url, optional=true,
+               hint="Leave blank to show the provider's contact details instead.", placeholder="https://") }}
+    </div>
+
+    <div class="form-actions">
+      {% if listing %}
+        <button class="btn btn--primary" type="submit" name="action" value="save">Save changes</button>
+      {% else %}
+        <button class="btn btn--primary" type="submit" name="action" value="submit_review">Submit for review</button>
+        <button class="btn" type="submit" name="action" value="save_draft">Save draft</button>
+      {% endif %}
+      <a class="btn btn--ghost" href="{{ url_for('staff.listings') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

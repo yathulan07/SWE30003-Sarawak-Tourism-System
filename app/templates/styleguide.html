@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% set page_title = "Style guide" %}
+{% from "components/_macros.html" import page_header, listing_card, status_badge, alert, field, stat, meter, empty_state with context %}
+{% from "components/_icons.html" import icon %}
+
+{#- Every shared component on one page. Look here before building something new.
+    Only available while the UI_PREVIEW config flag is on. -#}
+
+{% block content %}
+<div class="container">
+  {{ page_header("Style guide", lead="The shared pieces every module builds from. If a page needs something that is not here, add it to style.css and show it on this page.") }}
+
+  <div class="stack stack--lg" style="padding-bottom: var(--space-7)">
+
+    <section class="stack" aria-labelledby="sg-colour">
+      <h2 id="sg-colour">Colour</h2>
+      <div class="sg-swatches">
+        {% for name, var, hex, use in [
+          ("Indigo ink", "--ink", "#1D2233", "Text, public nav, footer"),
+          ("Canopy", "--canopy", "#134A3C", "Primary actions, staff nav"),
+          ("Hornbill gold", "--gold", "#E2A12B", "Highlights, counts"),
+          ("Madder", "--madder", "#A4332A", "Errors, danger"),
+          ("Limestone", "--limestone", "#F1F3EF", "Page background"),
+          ("Canopy tint", "--canopy-tint", "#DCEBE5", "Success, published"),
+          ("Gold tint", "--gold-tint", "#FBEBC8", "Warnings, pending"),
+          ("Madder tint", "--madder-tint", "#F6DAD6", "Error background"),
+          ("Indigo tint", "--indigo-tint", "#DDE1EE", "Info, reviewed")] %}
+        <div class="sg-swatch">
+          <div class="sg-swatch__chip" style="background: var({{ var }})"></div>
+          <div class="sg-swatch__text"><strong>{{ name }}</strong><code>{{ var }} {{ hex }}</code>{{ use }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-type">
+      <h2 id="sg-type">Type</h2>
+      <div class="sg-block">
+        <h1>Heading 1 in Zilla Slab</h1>
+        <h2>Heading 2 in Zilla Slab</h2>
+        <h3>Heading 3 in Zilla Slab</h3>
+        <h4>Heading 4 in Zilla Slab</h4>
+        <p class="lead">Lead text in Atkinson Hyperlegible, used under page titles.</p>
+        <p>Body text in Atkinson Hyperlegible. It is built for legibility, so prices, hours and phone numbers stay easy to read on a small screen. <a href="#">A link looks like this.</a></p>
+        <p class="text-small text-muted">Small, muted text for hints and notes.</p>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-weave">
+      <h2 id="sg-weave">Woven motif</h2>
+      <div class="sg-block">
+        <p>The band under the nav bar and above the footer is the identity of the site. Use <code>.weave-band</code> for thin edges and <code>.weave-lattice</code> for a filled panel. Use them sparingly.</p>
+        <div class="weave-band"></div>
+        <div class="weave-lattice" style="height: 6rem; border-radius: var(--radius-tile)"></div>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-buttons">
+      <h2 id="sg-buttons">Buttons</h2>
+      <div class="sg-block">
+        <div class="cluster">
+          <button class="btn btn--primary" type="button">Primary</button>
+          <button class="btn" type="button">Secondary</button>
+          <button class="btn btn--gold" type="button">{{ icon("external") }}Book with provider</button>
+          <button class="btn btn--danger" type="button">Withdraw</button>
+          <button class="btn btn--ghost" type="button">Ghost</button>
+          <button class="btn btn--primary" type="button" disabled>Disabled</button>
+        </div>
+        <div class="cluster">
+          <button class="btn btn--primary btn--sm" type="button">Small</button>
+          <button class="btn btn--primary" type="button">Default</button>
+          <button class="btn btn--primary btn--lg" type="button">Large</button>
+        </div>
+        <p class="text-small text-muted">Name each action with a verb and keep the name the same everywhere: the Publish button produces a message that starts with Published.</p>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-status">
+      <h2 id="sg-status">Status badges</h2>
+      <div class="sg-block">
+        <div class="cluster">
+          {% for slug, label, badge in listing_statuses %}{{ status_badge(slug) }}{% endfor %}
+        </div>
+        <div class="cluster">
+          {% for slug, label, badge in feedback_statuses %}{{ status_badge(slug, "feedback") }}{% endfor %}
+        </div>
+        <div class="cluster">
+          <a class="chip" href="#">{{ icon("mountain") }}Attractions</a>
+          <a class="chip chip--active" href="#" aria-current="true">{{ icon("bed") }}Accommodation</a>
+          <span class="count">3</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-alerts">
+      <h2 id="sg-alerts">Messages</h2>
+      <div class="stack stack--sm">
+        {{ alert("success", "Added to your trip plan.", dismissible=true) }}
+        {{ alert("info", "You are signed out.") }}
+        {{ alert("warning", "Sign in to open the staff console.") }}
+        {{ alert("error", "Email or password is incorrect. Check both and try again.", title="Could not sign in") }}
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-forms">
+      <h2 id="sg-forms">Form fields</h2>
+      <form class="form-card" onsubmit="return false">
+        <div class="form-grid">
+          {{ field("sg-name", "Title", placeholder="Riverside Heritage Hotel") }}
+          {% set sg_opts = [("", "Choose a category")] %}{% for slug, label, i in categories %}{% set _ = sg_opts.append((slug, label)) %}{% endfor %}
+          {{ field("sg-cat", "Category", type="select", options=sg_opts) }}
+          {{ field("sg-email", "Email", type="email", optional=true, hint="Add your email only if you want a reply.") }}
+          {{ field("sg-err", "Description", error="Add a description tourists can read.") }}
+          {{ field("sg-msg", "Message", type="textarea", full=true) }}
+        </div>
+      </form>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-cards">
+      <h2 id="sg-cards">Cards, stats and meters</h2>
+      <div class="grid-cards">
+        {{ listing_card(sample) }}
+        <div class="stack">
+          {{ stat(12, "Published listings", "Visible to tourists") }}
+          <div class="card"><div class="card__body">{{ meter("Accommodation", 4, 10) }}{{ meter("Activities", 3, 10) }}{{ meter("Events", 1, 10) }}</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-table">
+      <h2 id="sg-table">Table</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th scope="col">Listing</th><th scope="col">Status</th><th scope="col" class="num">Feedback</th><th scope="col">Actions</th></tr></thead>
+          <tbody>
+            <tr><td class="table__title">Riverside Heritage Hotel</td><td>{{ status_badge("published") }}</td><td class="num">2</td><td><button class="btn btn--sm" type="button">Edit</button></td></tr>
+            <tr><td class="table__title">Old Town Food Trail</td><td>{{ status_badge("pending_review") }}</td><td class="num">0</td><td><button class="btn btn--sm" type="button">Edit</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="sg-empty">
+      <h2 id="sg-empty">Empty state</h2>
+      {% call empty_state("Your trip plan is empty", "Say what is missing and what to do next.", "route") %}
+        <a class="btn btn--primary" href="{{ url_for('public.listings') }}">Explore listings</a>
+      {% endcall %}
+    </section>
+  </div>
+</div>
+{% endblock %}

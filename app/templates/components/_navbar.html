@@ -1,0 +1,70 @@
+{#- The one navigation bar for the whole site. To add a page, add one <li> below.
+    Public pages get the indigo bar; staff pages (nav_area == "staff") get the green bar. -#}
+{% from "components/_icons.html" import icon %}
+{% set ep = request.endpoint or "" %}
+{% set in_staff = nav_area == "staff" %}
+
+<header class="navbar">
+  <div class="container {{ container_class }} navbar__inner">
+
+    <a class="brand" href="{{ url_for('staff.dashboard' if in_staff else 'public.home') }}">
+      <img class="brand__mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="36" height="36">
+      <span class="brand__name">{{ site_name }}<span class="brand__sub">{{ "Staff console" if in_staff else "Visitor guide" }}</span></span>
+    </a>
+
+    <button class="navbar__toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+      {{ icon("menu") }}<span>Menu</span>
+    </button>
+
+    <div class="navbar__panel" id="site-nav">
+      <nav aria-label="{{ 'Staff' if in_staff else 'Main' }}">
+        <ul class="navbar__links">
+        {% if in_staff %}
+          <li><a class="navbar__link" href="{{ url_for('staff.dashboard') }}" {% if ep == 'staff.dashboard' %}aria-current="page"{% endif %}>Dashboard</a></li>
+          <li><a class="navbar__link" href="{{ url_for('staff.listings') }}" {% if ep.startswith('staff.listing') %}aria-current="page"{% endif %}>Listings</a></li>
+          <li><a class="navbar__link" href="{{ url_for('staff.providers') }}" {% if ep == 'staff.providers' %}aria-current="page"{% endif %}>Providers</a></li>
+          <li><a class="navbar__link" href="{{ url_for('staff.feedback') }}" {% if ep == 'staff.feedback' %}aria-current="page"{% endif %}>Feedback
+              {% if new_feedback_count %}<span class="count" data-new-feedback-count>{{ new_feedback_count }}<span class="sr-only"> new</span></span>{% endif %}</a></li>
+          <li><a class="navbar__link" href="{{ url_for('staff.reports') }}" {% if ep == 'staff.reports' %}aria-current="page"{% endif %}>Reports</a></li>
+          {% if current_staff and current_staff.is_admin %}
+          <li><a class="navbar__link" href="{{ url_for('staff.accounts') }}" {% if ep == 'staff.accounts' %}aria-current="page"{% endif %}>Accounts</a></li>
+          {% endif %}
+        {% else %}
+          <li><a class="navbar__link" href="{{ url_for('public.home') }}" {% if ep == 'public.home' %}aria-current="page"{% endif %}>Home</a></li>
+          <li>
+            <details class="navmenu" data-nav-menu {% if ep in ('public.listings', 'public.listing_detail', 'public.feedback_form') %}data-active="true"{% endif %}>
+              <summary class="navbar__link">Explore {{ icon("chevron-down") }}</summary>
+              <div class="navmenu__list">
+                <a class="navmenu__item" href="{{ url_for('public.listings') }}">{{ icon("search") }}All listings</a>
+                <div class="navmenu__divider"></div>
+                {% for slug, label, icon_name in categories %}
+                <a class="navmenu__item" href="{{ url_for('public.listings', category=slug) }}">{{ icon(icon_name) }}{{ label }}</a>
+                {% endfor %}
+              </div>
+            </details>
+          </li>
+          <li><a class="navbar__link" href="{{ url_for('public.trip_plan') }}" {% if ep == 'public.trip_plan' %}aria-current="page"{% endif %}>Trip plan
+              <span class="count" data-trip-count {% if not trip_count %}hidden{% endif %}>{{ trip_count }}<span class="sr-only"> listings</span></span></a></li>
+        {% endif %}
+        </ul>
+      </nav>
+
+      <div class="navbar__actions">
+      {% if in_staff and current_staff %}
+        <div class="navbar__user">
+          <span class="navbar__user-name">{{ current_staff.name }}</span>
+          <span class="navbar__user-role">{{ current_staff.role_label }}</span>
+        </div>
+        <a class="navbar__btn" href="{{ url_for('public.home') }}">View public site</a>
+        <form method="post" action="{{ url_for('staff.logout') }}">
+          <button class="navbar__btn" type="submit">Sign out</button>
+        </form>
+      {% elif current_staff %}
+        <a class="navbar__btn navbar__btn--solid" href="{{ url_for('staff.dashboard') }}">Staff console</a>
+      {% else %}
+        <a class="navbar__btn" href="{{ url_for('staff.login') }}">Staff sign in</a>
+      {% endif %}
+      </div>
+    </div>
+  </div>
+</header>
