@@ -38,6 +38,8 @@
   --gold-ink:      #6B4700;   /* text on gold-tint */
   --madder:        #A4332A;   /* madder red: errors, danger, weave */
   --madder-tint:   #F6DAD6;
+  --maroon:        #7A1C24;   /* maroon: public nav bar and footer */
+  --slate:         #4B5D67;   /* slate: public side navigation */
   --indigo-tint:   #DDE1EE;
   --limestone:     #F1F3EF;   /* page background (Mulu limestone) */
   --limestone-2:   #E6E9E2;   /* table headers, subtle fills */
@@ -79,7 +81,8 @@
   --container:      1120px;
   --container-wide: 1280px;
   --nav-height:     64px;
-  --band-height:    10px;
+  --band-height:    9px;
+  --band-lines:     repeating-linear-gradient(to bottom, #000 0 1px, transparent 1px 4px);
 
   --focus: var(--ink);
 }
@@ -133,7 +136,8 @@ body {
   line-height: 1.6;
 }
 
-.site-main { flex: 1 0 auto; }
+.site-body { flex: 1 0 auto; display: flex; }
+.site-main { flex: 1 1 0; min-width: 0; }
 
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -225,25 +229,98 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
 
 
 /* 6. Woven motif --------------------------------------------------------- */
+/* The edge under the nav bar and above the footer is three thin black lines
+   on the bar's own colour (no pointed shapes). */
 /* Pattern assets live in static/img. Use .weave-band as a thin edge and
    .weave-lattice as a filled panel. */
 .weave-band {
   height: var(--band-height);
-  background: url("../img/weave-band.svg") repeat-x left top / 20px var(--band-height);
+  background: var(--band-lines);
 }
 .weave-lattice {
   background: url("../img/weave-lattice.svg") left top / 56px 56px;
 }
 
 
+/* 6b. Side navigation (public pages) ------------------------------------- */
+/* Home, Browse by category and Trip plan sit in a column on the left, lined up
+   with the top bar and footer. Below 56rem it opens from the Menu button. */
+.site-body--side {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: clamp(var(--space-4), 3vw, var(--space-6));
+}
+/* The column is slate with light text. The big spread shadow, clipped to the left side only,
+   carries the colour out to the left edge of the window. */
+.sidenav {
+  --ink: #FFFFFF;
+  --ink-soft: #E3E9EC;
+  --focus: #FFFFFF;
+  flex: none;
+  width: 15rem;
+  background: var(--slate);
+  color: var(--ink);
+  box-shadow: 0 0 0 100vw var(--slate);
+  clip-path: inset(0 0 0 -100vw);
+}
+.sidenav__inner {
+  position: sticky;
+  top: calc(var(--nav-height) + var(--band-height));
+  max-height: calc(100vh - var(--nav-height) - var(--band-height));
+  overflow-y: auto;
+  padding-block: var(--space-6);
+  padding-right: var(--space-4);
+}
+.sidenav__list { display: flex; flex-direction: column; gap: 2px; }
+.sidenav__list--spaced { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid rgba(255, 255, 255, 0.28); }
+.sidenav__heading {
+  margin: var(--space-5) 0 var(--space-2) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+.sidenav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+.sidenav__link:hover { background: rgba(255, 255, 255, 0.12); color: var(--ink); }
+.sidenav__link[aria-current="page"] { --ink: #1D2233; background: var(--limestone); border-left-color: var(--gold); }
+.sidenav .count { --ink: #1D2233; }
+.sidenav__link[aria-current="page"] .icon { color: var(--maroon); }
+.sidenav__link .count { margin-left: auto; }
+.site-body--side + .footer { margin-top: 0; }
+
+@media (min-width: 56.0625rem) {
+  .site-body--side .site-main .container { max-width: none; padding-inline: var(--space-6) 0; }
+  .site-body--side .site-main .container--narrow { max-width: 36rem; }
+  .home-categories { display: none; }
+  /* The main column is narrower next to the side navigation, so the keyword gets its own row. */
+  .site-body--side .search-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .site-body--side .search-panel .field--keyword { grid-column: 1 / -1; }
+  /* Narrower main column: let the listing cards shrink so three still fit in a row. */
+  .site-body--side .grid-cards { grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); }
+}
+
+
 /* 7. Navbar -------------------------------------------------------------- */
-/* Public pages use the indigo bar, staff pages the canopy-green bar, so staff
+/* Public pages use the maroon bar, staff pages the canopy-green bar, so staff
    always know which area they are in. Switch with <body class="area-staff">. */
 .navbar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: var(--ink);
+  background: var(--maroon);
   color: #fff;
 }
 .area-staff .navbar { background: var(--canopy); }
@@ -252,7 +329,7 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
   content: "";
   display: block;
   height: var(--band-height);
-  background: url("../img/weave-band.svg") repeat-x left top / 20px var(--band-height);
+  background: var(--band-lines);
 }
 
 .navbar :focus-visible { outline-color: var(--gold); }
@@ -685,6 +762,7 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
 .table tbody tr:hover { background: #F8F9F6; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .table__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.table__actions p { flex-basis: 100%; order: 2; margin: 0; }   /* a note sits under the buttons */
 .table__title { min-width: 12rem; font-weight: 700; }
 .table__title a { color: var(--ink); }
 
@@ -743,15 +821,39 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
 
 
 /* 14. Home hero and search panel ---------------------------------------- */
-.hero { padding-block: var(--space-7) var(--space-6); }
-.hero__grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-7); align-items: stretch; }
-.hero__copy { display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
-.hero__weave {
-  min-height: 15rem;
-  border-radius: var(--radius-tile);
-  border: 6px solid var(--ink);
-  background: url("../img/weave-lattice.svg") center / 64px 64px;
+.hero { --flag-blur: 4px; --flag-veil: 0.62; padding-block: var(--space-6); }
+/* The flag fills the whole heading block, enlarged and softly blurred, with a pale veil
+   over it so the dark heading and text stay easy to read. */
+.hero__grid {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 17rem;
+  padding: var(--space-7) var(--space-7) calc(var(--space-7) + var(--space-6));
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line-strong);
 }
+.hero__flag {
+  position: absolute;
+  inset: -1rem;                      /* bleed past the edges so the blur has no pale rim */
+  z-index: -2;
+  background: url("../img/sarawak-flag.svg") center / cover no-repeat;
+  filter: blur(var(--flag-blur));
+}
+.hero__grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Paler behind the words on the left, so the flag stays bright on the right. */
+  background: linear-gradient(90deg, rgba(241, 243, 239, var(--flag-veil)) 0%,
+    rgba(241, 243, 239, var(--flag-veil)) 68%, rgba(241, 243, 239, 0.1) 100%);
+}
+.hero__copy { display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); max-width: 29rem; }
+.hero__copy .lead { color: var(--ink); }
+.hero .search-panel { position: relative; margin-top: calc(-1 * var(--space-7)); margin-inline: var(--space-5); }
 
 .search-panel {
   display: grid;
@@ -766,6 +868,20 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
   box-shadow: var(--shadow-float);
 }
 .search-panel--inline { margin-top: 0; box-shadow: none; }
+
+/* Demo accounts on the staff sign-in page */
+.demo-accounts { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-3); }
+.demo-account {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--limestone-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tile);
+}
+.demo-account__creds { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: var(--space-1) 0 0; }
+.demo-account__creds div { display: flex; gap: var(--space-2); }
+.demo-account__creds dt { color: var(--ink-soft); }
+.demo-account__creds dd { margin: 0; font-weight: 700; }
 
 
 /* 15. Listing detail ----------------------------------------------------- */
@@ -790,7 +906,7 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
 
 
 /* 16. Footer ------------------------------------------------------------- */
-.footer { flex: none; margin-top: var(--space-7); background: var(--ink); color: rgba(255, 255, 255, 0.86); }
+.footer { flex: none; margin-top: var(--space-7); background: var(--maroon); color: rgba(255, 255, 255, 0.86); }
 .footer__inner { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); gap: var(--space-6); padding-block: var(--space-6); }
 .footer a { color: #fff; }
 .footer a:hover { color: var(--gold); }
@@ -802,8 +918,9 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
 
 /* 17. Responsive --------------------------------------------------------- */
 @media (max-width: 62rem) {
-  .hero__grid { grid-template-columns: 1fr; gap: var(--space-5); }
-  .hero__weave { min-height: 5rem; }
+  .hero__grid { padding: var(--space-6) var(--space-5) calc(var(--space-6) + var(--space-6)); }
+  .hero .search-panel { margin-top: calc(-1 * var(--space-6)); margin-inline: var(--space-3); }
+  .hero__grid::after { background: rgba(241, 243, 239, var(--flag-veil)); }   /* text spans the full width here */
   .search-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .search-panel .field--keyword { grid-column: 1 / -1; }
   .search-panel .btn { grid-column: 1 / -1; }
@@ -828,6 +945,12 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
   .navbar__link[aria-current="page"], .navmenu[data-active="true"] > summary { border-left-color: var(--gold); }
   .navbar__actions { flex-wrap: wrap; margin-left: 0; padding-top: var(--space-3); border-top: 1px solid rgba(255, 255, 255, 0.25); }
   .navbar__user { text-align: left; }
+  .site-body--side { display: block; padding-inline: 0; }
+  .sidenav { width: auto; box-shadow: none; clip-path: none; }
+  .sidenav__inner { position: static; max-height: none; overflow: visible; padding: var(--space-3) clamp(var(--space-4), 3vw, var(--space-6)); }
+  .js .sidenav { display: none; }
+  .js .sidenav.is-open { display: block; }
+  .navbar__panel .navbar__actions { border-top: 0; padding-top: 0; }
   .navmenu { flex-direction: column; }
   .navmenu__list { position: static; box-shadow: none; margin: 0 var(--space-3) var(--space-2); }
   .footer__inner { grid-template-columns: 1fr; gap: var(--space-5); }
@@ -850,7 +973,8 @@ h4 { font-size: var(--text-h4); font-weight: 600; }
   :root { --text-base: 1rem; }
   .section { padding-block: var(--space-5); }
   .hero { padding-block: var(--space-5); }
-  .hero__weave { display: none; }
+  .hero__grid { min-height: 0; padding: var(--space-5) var(--space-4) calc(var(--space-5) + var(--space-5)); }
+  .hero .search-panel { margin-top: calc(-1 * var(--space-5)); margin-inline: var(--space-2); }
   .search-panel { grid-template-columns: 1fr; padding: var(--space-4); }
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-tile { flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); }

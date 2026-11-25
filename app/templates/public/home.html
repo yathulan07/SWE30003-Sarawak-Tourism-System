@@ -6,17 +6,18 @@
 <section class="hero">
   <div class="container">
     <div class="hero__grid">
+      <div class="hero__flag" aria-hidden="true"></div>
       <div class="hero__copy">
         <h1>Find places to stay, eat and explore in Sarawak</h1>
         <p class="lead">Search listings checked by the tourism association, save your favourites to a trip plan, then book directly with the provider.</p>
       </div>
-      <div class="hero__weave" aria-hidden="true"></div>
     </div>
     {{ search_form() }}
   </div>
 </section>
 
-<section class="section">
+{#- On wide screens the categories are in the left-hand side navigation, so this block only shows on small screens. -#}
+<section class="section home-categories">
   <div class="container stack">
     <h2>Browse by category</h2>
     <div class="category-grid">

@@ -21,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page_title %}{{ page_title }} | {% endif %}{% if nav_area == "staff" %}Staff console | {% endif %}{{ site_name }}</title>
   <meta name="description" content="{{ page_description | default('Find places to stay, eat and explore in Sarawak, build a trip plan and book with the provider.') }}">
-  <meta name="theme-color" content="{{ '#134A3C' if nav_area == 'staff' else '#1D2233' }}">
+  <meta name="theme-color" content="{{ '#134A3C' if nav_area == 'staff' else '#7A1C24' }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/zilla-slab-latin-700-normal.woff2') }}">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-latin-400-normal.woff2') }}">
@@ -34,10 +34,13 @@
 
   {% include "components/_navbar.html" %}
 
-  <main id="main" class="site-main">
-    {% include "components/_flash.html" %}
-    {% block content %}{% endblock %}
-  </main>
+  <div class="site-body{% if nav_area == 'public' %} site-body--side{% endif %}">
+    {% if nav_area == "public" %}{% include "components/_sidenav.html" %}{% endif %}
+    <main id="main" class="site-main">
+      {% include "components/_flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 
   {% include "components/_footer.html" %}
 

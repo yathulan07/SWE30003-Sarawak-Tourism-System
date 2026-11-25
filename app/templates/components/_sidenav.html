@@ -1,0 +1,27 @@
+{#- Left-hand navigation for the public pages: Home, Browse by category, Trip plan and Staff sign in.
+    On small screens it opens from the Menu button in the top bar (see static/js/app.js). -#}
+{% from "components/_icons.html" import icon %}
+{% set ep = request.endpoint or "" %}
+{% set active_category = request.args.get("category", "") if ep == "public.listings" else "" %}
+
+<nav class="sidenav" id="site-side-nav" data-sidenav aria-label="Main">
+  <div class="sidenav__inner">
+    <ul class="sidenav__list">
+      <li><a class="sidenav__link" href="{{ url_for('public.home') }}" {% if ep == 'public.home' %}aria-current="page"{% endif %}>{{ icon("home") }}Home</a></li>
+    </ul>
+
+    <h2 class="sidenav__heading">Browse by category</h2>
+    <ul class="sidenav__list">
+      <li><a class="sidenav__link" href="{{ url_for('public.listings') }}" {% if ep == 'public.listings' and not active_category %}aria-current="page"{% endif %}>{{ icon("search") }}All listings</a></li>
+      {% for slug, label, icon_name in categories %}
+      <li><a class="sidenav__link" href="{{ url_for('public.listings', category=slug) }}" {% if active_category == slug %}aria-current="page"{% endif %}>{{ icon(icon_name) }}{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+
+    <ul class="sidenav__list sidenav__list--spaced">
+      <li><a class="sidenav__link" href="{{ url_for('public.trip_plan') }}" {% if ep == 'public.trip_plan' %}aria-current="page"{% endif %}>{{ icon("route") }}Trip plan
+          <span class="count" data-trip-count {% if not trip_count %}hidden{% endif %}>{{ trip_count }}<span class="sr-only"> listings</span></span></a></li>
+      <li><a class="sidenav__link" href="{{ url_for('staff.dashboard' if current_staff else 'staff.login') }}" {% if ep == 'staff.login' %}aria-current="page"{% endif %}>{{ icon("log-in") }}{{ "Staff console" if current_staff else "Staff sign in" }}</a></li>
+    </ul>
+  </div>
+</nav>
