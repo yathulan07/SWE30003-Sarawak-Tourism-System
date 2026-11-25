@@ -7,9 +7,12 @@
   // Mobile menu button -------------------------------------------------------
   var toggle = document.querySelector("[data-nav-toggle]");
   var panel = document.getElementById("site-nav");
-  if (toggle && panel) {
+  var sidenav = document.querySelector("[data-sidenav]");
+  if (toggle && (panel || sidenav)) {
     toggle.addEventListener("click", function () {
-      var open = panel.classList.toggle("is-open");
+      var open = !(toggle.getAttribute("aria-expanded") === "true");
+      if (panel) panel.classList.toggle("is-open", open);
+      if (sidenav) sidenav.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", String(open));
     });
   }
