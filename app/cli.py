@@ -76,6 +76,24 @@ def register_commands(app):
             username, full_name, password, role))
         click.echo(f"Created staff account #{identifier}.")
 
+    @app.cli.command("auth-check")
+    @click.option("--username", required=True)
+    def auth_check(username):
+        """Check effective configuration and real credentials, then revoke the test session."""
+        click.echo(f"Application root: {Path(app.root_path).parent}")
+        click.echo(f"DATA_BACKEND={app.config['DATA_BACKEND']}; UI_PREVIEW={app.config['UI_PREVIEW']}")
+        database()
+        click.echo(f"Database: {app.config['DB_HOST']}:{app.config['DB_PORT']}/{app.config['DB_NAME']}")
+        password = click.prompt("Password", hide_input=True)
+        manager = app.extensions["session_manager"]
+        result = run(lambda: manager.authenticate(username, password))
+        if result is None:
+            raise click.ClickException("Credentials were not accepted, or the account is inactive.")
+        account, token = result
+        run(lambda: manager.logout(token))
+        click.echo(f"Authentication passed for {account.username} ({account.role}).")
+        click.echo("Diagnostic session revoked; no browser session was created.")
+
     @app.cli.command("reset-staff-password")
     @click.option("--username", required=True)
     @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)

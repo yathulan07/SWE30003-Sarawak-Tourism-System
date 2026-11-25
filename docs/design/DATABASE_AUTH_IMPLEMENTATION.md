@@ -74,7 +74,9 @@ Passwords use Argon2id. A successful login creates a random 32-byte token; only 
 
 The default inactivity timeout is 30 minutes. Staff lookup checks current role, active status and expiry against the database. Logout deletes the session. Password and active-status changes revoke all sessions for that account. Staff routes require authentication; the Accounts page also requires Administrator.
 
-Staff forms, including login/logout, require CSRF tokens. Successful authentication rotates the staff form token and replaces a previous staff session while retaining the anonymous trip plan. Untrusted next parameters cannot redirect sign-in to another website. The original auth_stub import path remains as a compatibility re-export, but its production preview bypass is removed.
+Staff forms, including login/logout, require CSRF tokens. Successful authentication rotates the staff form token and replaces a previous staff session while retaining the anonymous trip plan. Untrusted next parameters cannot redirect sign-in to another website. The original auth_stub import path remains as a compatibility re-export; its retired start_preview function always returns false. No runtime mode trusts a preview_role cookie, and the preview-login endpoint is removed.
+
+The rendered username/password form posts explicitly to staff.login and includes CSRF and a validated return path. The legacy /starter/login POST invokes the same handler after CSRF validation. In public sample mode, staff sign-in returns an unavailable page without collecting credentials. The normal Windows launcher selects MySQL even if an old shell contains sample-preview flags. The archived standalone UI app refuses startup, preventing it from presenting its unconnected authentication stub. The auth-check CLI uses SessionManager to verify credentials, immediately revokes its diagnostic session, and reports the selected application/database without printing passwords, hashes or session tokens.
 
 This is an assignment implementation. Login throttling, account-recovery UI, deployment operations and comprehensive auditing are not added by this change.
 

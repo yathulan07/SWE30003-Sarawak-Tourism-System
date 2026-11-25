@@ -1,5 +1,7 @@
 # UI guide
 
+> Authentication update, 24 November 2026: use the integrated app at the repository root. Staff preview buttons and preview-role authentication have been removed. The nested standalone UI prototype refuses startup. `app/auth_stub.py` is a compatibility adapter to real authentication, and its retired `start_preview` helper always denies. The older integration checklist below is historical; follow `docs/integration/DATABASE_AUTH_SETUP.md` for current startup and login instructions.
+
 How to add a page so it looks and behaves like the rest of the site.
 
 ## The rules

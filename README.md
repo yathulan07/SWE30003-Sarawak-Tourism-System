@@ -11,9 +11,9 @@
 
 ## Current database/authentication setup — 24 November 2026
 
-Jiaqi's MySQL connection, shared listing retrieval, staff authentication and permissions are implemented in this branch. **66 tests passed, including 26 using real MySQL 8.4.13.** Follow [DATABASE_AUTH_SETUP.md](docs/integration/DATABASE_AUTH_SETUP.md) before running the website. The default now requires MySQL settings and a secret in .env; sample mode is explicit.
+Jiaqi's MySQL connection, shared listing retrieval, staff authentication and permissions are implemented in this branch. **81 tests passed, including 34 using real MySQL 8.4.13.** Follow [DATABASE_AUTH_SETUP.md](docs/integration/DATABASE_AUTH_SETUP.md) before running the website. The default requires MySQL settings and a secret in .env; sample mode is explicit and cannot authenticate staff.
 
-See [implementation notes](docs/design/DATABASE_AUTH_IMPLEMENTATION.md) and [test evidence](docs/testing/DATABASE_AUTH_RESULTS.md). Listing/feedback writes and reports in this snapshot remain their owners' UI placeholders. The dated coordination notes below describe earlier planning checkpoints; their statements about an undecided engine or unimplemented database/authentication are superseded by this update. This package has not been pushed to GitHub.
+See [implementation notes](docs/design/DATABASE_AUTH_IMPLEMENTATION.md) and the latest [staff login test evidence](docs/testing/STAFF_LOGIN_FIX_RESULTS.md). The normal `start.bat` launcher uses MySQL; `start-preview.bat` is for public pages only. `auth-check --username demo.admin` verifies effective configuration and credentials through SessionManager. The duplicate `sarawak-tourism (1)/sarawak-tourism` app is archived and refuses startup. Listing/feedback writes and reports in this snapshot remain their owners' UI placeholders. The dated coordination notes below describe earlier planning checkpoints; their statements about an undecided engine or unimplemented database/authentication are superseded by this update.
 
 ## 1. Project overview
 

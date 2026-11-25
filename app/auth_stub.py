@@ -1,4 +1,4 @@
-"""Compatibility imports for teammates; authentication now lives in app.auth."""
+"""Compatibility imports for real authentication; start_preview always denies."""
 from .auth import (
     admin_required, authenticate, end_session, get_current_staff,
     staff_required, start_preview,

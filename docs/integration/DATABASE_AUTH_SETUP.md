@@ -1,17 +1,22 @@
 # Jiaqi's database and authentication setup
 
-Prepared for feature/database-auth, 24 November 2026. This implementation uses the supplied six-table MySQL v0.1 schema without changing its tables, fields, keys, statuses or roles.
+Prepared for Jiaqi's assigned working branch, updated 24 November 2026 against the supplied main(2) ZIP. This implementation uses the supplied six-table MySQL v0.1 schema without changing its tables, fields, keys, statuses or roles.
 
 ## 1. Install Python dependencies
 
 Use Python 3.10 or later (tested with Python 3.12.14). Open PowerShell in the project folder on your assigned branch:
 
 ~~~powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+python -m venv .venv
+$projectPython = ".\.venv\Scripts\python.exe"
+if (-not (Test-Path $projectPython)) { $projectPython = ".\.venv\bin\python.exe" }
+if (-not (Test-Path $projectPython)) { throw "Virtual environment was not created. Check your Python installation." }
+& $projectPython -m pip install -r requirements.txt
 ~~~
 
-These are the two commands requested by the group leader. You do not need to activate the virtual environment when using its Python executable directly.
+These steps create the virtual environment and install the requirements requested by the group leader. If the Windows `py` launcher is installed, `py -m venv .venv` is equivalent to the first command. Jiaqi's installation uses `python`. You do not need to activate the virtual environment when using its Python executable directly.
+
+Some Windows Python distributions, including Jiaqi's tested installation, create `.venv\bin\python.exe` instead of `.venv\Scripts\python.exe`. The variable above selects the path that exists. Keep the same PowerShell window open for the commands below, or set `$projectPython` again in a new window. The updated `start.bat` detects both layouts.
 
 ## 2. Start MySQL and create the application database
 
@@ -35,7 +40,7 @@ This project targets MySQL 8.4. XAMPP's bundled MariaDB is a different database 
 
 ~~~powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+& $projectPython -c "import secrets; print(secrets.token_hex(32))"
 ~~~
 
 Open .env in your editor. Put the generated value in FLASK_SECRET_KEY and fill in your local MySQL settings:
@@ -63,10 +68,10 @@ SESSION_COOKIE_SECURE=false is for a local HTTP demonstration. Set it to true wh
 If the six tables have ALREADY been imported, skip init-db and run db-check.
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m flask --app run init-db
-.\.venv\Scripts\python.exe -m flask --app run db-check
-.\.venv\Scripts\python.exe -m flask --app run create-staff --username jiaqi.admin --name "Jiaqi Hu" --role Administrator
-.\.venv\Scripts\python.exe -m flask --app run create-staff --username reviewer --name "Team Reviewer" --role ManagementUser
+& $projectPython -m flask --app run init-db
+& $projectPython -m flask --app run db-check
+& $projectPython -m flask --app run create-staff --username jiaqi.admin --name "Jiaqi Hu" --role Administrator
+& $projectPython -m flask --app run create-staff --username reviewer --name "Team Reviewer" --role ManagementUser
 ~~~
 
 Account creation asks for a password twice through a hidden prompt. Use 12-128 characters. There are no default application accounts or passwords.
@@ -76,20 +81,41 @@ init-db refuses any non-empty database. It never drops tables or inserts sample 
 Operator commands for account maintenance:
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m flask --app run reset-staff-password --username reviewer
-.\.venv\Scripts\python.exe -m flask --app run set-staff-active --username reviewer --inactive
-.\.venv\Scripts\python.exe -m flask --app run set-staff-active --username reviewer --active
+& $projectPython -m flask --app run reset-staff-password --username reviewer
+& $projectPython -m flask --app run set-staff-active --username reviewer --inactive
+& $projectPython -m flask --app run set-staff-active --username reviewer --active
 ~~~
 
 Password and active-status changes revoke all sessions for that account. These commands are for a trusted local operator with database access. The web Accounts screen lists accounts for administrators; it is not a complete account-management form.
 
 ## 5. Start the existing website
 
+Double-click `start.bat` in the repository root. It selects MySQL and disables UI preview for this launch, even if an old shell contains preview flags. The browser opens only after the server is listening. Keep the terminal window open.
+
+For direct Python startup using your existing environment/.env configuration:
+
 ~~~powershell
-.\.venv\Scripts\python.exe run.py
+& $projectPython run.py
 ~~~
 
 Open http://127.0.0.1:5000/ and http://127.0.0.1:5000/staff/login. Sign in with the username you created, not an email address. Stop the development server with Ctrl+C.
+
+Use the root containing `app`, `sql`, `tests` and this guide. The nested `sarawak-tourism (1)/sarawak-tourism` folder is an archived UI prototype and now refuses startup. Its old authentication stub is not the integrated website.
+
+For an existing account, check the exact configuration and credentials without resetting its password:
+
+~~~powershell
+& $projectPython -m flask --app run auth-check --username demo.admin
+~~~
+
+The command prints the application root, effective backend/preview flags and database target, asks for the password through a hidden prompt, and verifies it through SessionManager. It creates and immediately revokes its own diagnostic session. The stored role determines permissions; a username containing `admin` does not grant administrator access.
+
+For direct Flask/Python startup, existing shell variables take precedence over `.env`. If diagnostics still show sample mode after you edited `.env` to mysql/false, clear only the old preview variables from the current PowerShell session and retry:
+
+~~~powershell
+Remove-Item Env:DATA_BACKEND, Env:UI_PREVIEW -ErrorAction SilentlyContinue
+& $projectPython -m flask --app run auth-check --username demo.admin
+~~~
 
 Public home, listing search, listing detail and Trip Planning now read the SAME MySQL catalogue. A new database has no listings, so an empty public page is expected. Published records created/imported by the team's listing-management work appear automatically; restarting Flask is unnecessary.
 
@@ -102,12 +128,12 @@ The other owners' listing-write, feedback-write and report routes in this upload
 Portable tests:
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+& $projectPython -m unittest discover -s tests -v
 ~~~
 
-Expected: 40 passed, 26 explicitly skipped because no live test server was requested.
+Expected: 47 passed, 34 explicitly skipped because no live test server was requested.
 
-For all 66 tests, use a LOCAL test-server account with permission to create/drop databases. The test suite creates a randomly named sarawak_test_<uuid> database and removes only that newly created database.
+For all 81 tests, use a LOCAL test-server account with permission to create/drop databases. The test suite creates a randomly named sarawak_test_<uuid> database and removes only that newly created database.
 
 ~~~powershell
 $env:RUN_MYSQL_TESTS = "1"
@@ -116,16 +142,16 @@ $env:MYSQL_TEST_PORT = "3306"
 $env:MYSQL_TEST_USER = "root"
 $testPassword = Read-Host "Local MySQL test account password" -AsSecureString
 $env:MYSQL_TEST_PASSWORD = [System.Net.NetworkCredential]::new("", $testPassword).Password
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+& $projectPython -m unittest discover -s tests -v
 Remove-Item Env:MYSQL_TEST_PASSWORD
 Remove-Item Env:RUN_MYSQL_TESTS
 ~~~
 
-Use your own test-account name if it is not root. The application user restricted to sarawak_tourism.* cannot create the isolated test database. Test settings do not load your .env or mutate the application database. See ../testing/DATABASE_AUTH_RESULTS.md for the actual execution evidence.
+Use your own test-account name if it is not root. The application user restricted to sarawak_tourism.* cannot create the isolated test database. Tests use the isolated test database; the launcher test explicitly supplies its test settings. See ../testing/STAFF_LOGIN_FIX_RESULTS.md for the latest execution evidence.
 
 ## 7. Optional UI-only preview
 
-For visual work with the old sample dataset, explicitly set DATA_BACKEND=sample and UI_PREVIEW=true in your local .env. Restart Flask after changing configuration. Preview sign-in works only in this mode; it never bypasses MySQL authentication.
+For visual work on public pages, use `start-preview.bat` or `start.bat --preview`. Alternatively, explicitly set DATA_BACKEND=sample and UI_PREVIEW=true before direct Python startup. Staff preview authentication is removed in every mode. In sample mode the staff login page returns 503 with a clear unavailable message and no password form. Old preview-role cookies are discarded, and POST /staff/preview-login returns 404.
 
 Switch back to DATA_BACKEND=mysql and UI_PREVIEW=false for integration and submission.
 
@@ -138,8 +164,11 @@ Switch back to DATA_BACKEND=mysql and UI_PREVIEW=false for integration and submi
 | init-db says database not empty | Keep existing data; use db-check and compare with the supplied schema. |
 | Public listings are empty | Check for records with exact status Published. The app does not insert sample data. |
 | Staff login fails | Use the created username; check active status or reset the password locally. |
+| Login still shows old preview buttons | Stop the old server, run from the integrated repository root, and use the updated files. The current login template has no preview buttons. |
+| Staff sign-in is unavailable in this preview | Use normal start.bat with MySQL configured; do not use start-preview.bat to test authentication. |
+| CLI credentials work but browser login does not | Compare application/database settings, use the same host throughout, and verify SESSION_COOKIE_SECURE=false for local HTTP. Run the updated server on an unused port if an old process is still listening. |
 | POST returns 400 | Reload the page to obtain a fresh form token. |
 | Database unavailable page (503) | Run db-check. Database errors do not fall back to sample listings. |
 | Plan disappears after key change | Restore the original FLASK_SECRET_KEY; old signed cookies need that key. |
 
-For macOS/Linux, substitute .venv/bin/python for .\.venv\Scripts\python.exe.
+For macOS/Linux, run `.venv/bin/python` directly in place of `& $projectPython` in the commands above.

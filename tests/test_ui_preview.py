@@ -15,12 +15,13 @@ class PreviewSmokeTests(unittest.TestCase):
                 self.assertIn(b"<html", response.data.lower())
 
     def test_login_and_static_css(self):
-        self.assertEqual(self.client.get("/staff/login").status_code, 200)
+        self.assertEqual(self.client.get("/staff/login").status_code, 503)
         with self.client.get("/static/css/style.css") as response:
             self.assertEqual(response.status_code, 200)
 
     def test_legacy_starter_paths_are_preserved(self):
-        for path in ("/starter/login", "/starter/management", "/starter/feedback", "/starter/trip-plan"):
+        self.assertEqual(self.client.get("/starter/login").status_code, 302)
+        for path in ("/starter/management", "/starter/feedback", "/starter/trip-plan"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 

@@ -5,14 +5,25 @@ be able to CREATE/DROP databases. This suite creates its own random
 sarawak_test_<uuid> database and never selects or drops an existing database.
 """
 from datetime import timedelta
+from html.parser import HTMLParser
+from http.cookiejar import CookieJar
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
+from threading import Thread
+import time
 import unittest
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPCookieProcessor, build_opener
 import uuid
 
 from argon2 import PasswordHasher
 import mysql.connector
+from werkzeug.serving import make_server
 
 from app import create_app
 from app.auth import COOKIE_NAME
@@ -21,6 +32,28 @@ from app.database import Database, DatabaseError
 from app.services.session_manager import token_hash, utc_now
 
 PASSWORD = "Test-only password 123!"
+
+
+class RenderedForms(HTMLParser):
+    """Read the actual browser form contract rather than inventing POST fields."""
+    def __init__(self, html):
+        super().__init__()
+        self.forms = []
+        self.current = None
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "form":
+            self.current = {"attrs": attrs, "fields": {}, "inputs": {}}
+            self.forms.append(self.current)
+        elif tag == "input" and self.current is not None and attrs.get("name"):
+            self.current["fields"][attrs["name"]] = attrs.get("value", "")
+            self.current["inputs"][attrs["name"]] = attrs
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.current = None
 
 
 @unittest.skipUnless(os.getenv("RUN_MYSQL_TESTS") == "1",
@@ -114,6 +147,25 @@ class MySQLIntegrationTests(unittest.TestCase):
     def add(self, identifier):
         token = self.csrf("/listings/101")
         return self.client.post(f"/listings/{identifier}/trip-plan", data={"csrf_token": token})
+
+    def rendered_login_form(self, next_path="/staff/"):
+        page = self.client.get("/staff/login", query_string={"next": next_path})
+        self.assertEqual(page.status_code, 200)
+        forms = RenderedForms(page.get_data(as_text=True)).forms
+        form = next(f for f in forms if f["attrs"].get("id") == "staff-login-form")
+        self.assertEqual(form["attrs"]["action"], "/staff/login")
+        self.assertEqual(form["attrs"]["method"].lower(), "post")
+        self.assertEqual(form["inputs"]["username"]["autocomplete"], "username")
+        self.assertEqual(form["inputs"]["password"]["type"], "password")
+        self.assertTrue(form["fields"]["csrf_token"])
+        self.assertNotIn(b"Preview the staff console", page.data)
+        return form
+
+    def login_using_rendered_form(self, username, password, next_path="/staff/"):
+        form = self.rendered_login_form(next_path)
+        values = form["fields"] | {"username": username, "password": password}
+        return self.client.open(form["attrs"]["action"],
+                                method=form["attrs"]["method"], data=values)
 
     def test_schema_tables_constraints_and_session_settings(self):
         info = self.db.fetch_one("SELECT @@session.time_zone AS tz, @@session.sql_mode AS mode")
@@ -345,6 +397,180 @@ class MySQLIntegrationTests(unittest.TestCase):
         for args in invalid:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 self.manager.create_account(*args)
+
+    def test_cli_created_admin_can_use_rendered_login_and_logout_forms(self):
+        password = "  Demo admin password 123!  "
+        created = self.app.test_cli_runner().invoke(
+            args=["create-staff", "--username", "demo.admin", "--name", "Demo Admin",
+                  "--role", "Administrator"], input=password + "\n" + password + "\n")
+        self.assertEqual(created.exit_code, 0, created.output)
+        response = self.login_using_rendered_form(" DEMO.ADMIN ", password, "/staff/accounts")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/staff/accounts")
+        page = self.client.get(response.location)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"Demo Admin", page.data)
+        raw_token = self.client.get_cookie(COOKIE_NAME).value
+        self.assertEqual(self.manager.current_staff(raw_token).role, "Administrator")
+        forms = RenderedForms(page.get_data(as_text=True)).forms
+        logout = next(f for f in forms if f["attrs"].get("action") == "/staff/logout")
+        result = self.client.open(logout["attrs"]["action"],
+                                  method=logout["attrs"]["method"], data=logout["fields"])
+        self.assertEqual(result.status_code, 302)
+        self.assertIsNone(self.client.get_cookie(COOKIE_NAME))
+        self.assertIsNone(self.manager.current_staff(raw_token))
+        self.assertEqual(self.client.get("/staff/accounts").status_code, 302)
+
+    def test_cli_password_reset_works_through_the_rendered_form(self):
+        self.assertEqual(self.login_using_rendered_form("manager", PASSWORD).status_code, 302)
+        new_password = "New browser password 456!"
+        reset = self.app.test_cli_runner().invoke(
+            args=["reset-staff-password", "--username", "manager"],
+            input=new_password + "\n" + new_password + "\n")
+        self.assertEqual(reset.exit_code, 0, reset.output)
+        self.assertEqual(self.client.get("/staff/").status_code, 302)
+        self.assertIsNone(self.client.get_cookie(COOKIE_NAME))
+        self.assertEqual(self.login_using_rendered_form("manager", PASSWORD).status_code, 200)
+        self.assertIsNone(self.client.get_cookie(COOKIE_NAME))
+        self.assertEqual(self.login_using_rendered_form("manager", new_password).status_code, 302)
+        for path in ("/staff/", "/staff/listings", "/staff/listings/new", "/staff/providers",
+                     "/staff/feedback", "/staff/reports"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.get("/staff/accounts").status_code, 403)
+
+    def test_real_staff_session_survives_app_restart_and_is_revalidated(self):
+        self.login_using_rendered_form("admin", PASSWORD)
+        token = self.client.get_cookie(COOKIE_NAME).value
+        restarted = create_app(self.config).test_client()
+        restarted.set_cookie(COOKIE_NAME, token)
+        self.assertEqual(restarted.get("/staff/accounts").status_code, 200)
+        self.db.execute("UPDATE staff_accounts SET role = 'ManagementUser' WHERE staff_id = 1")
+        self.assertEqual(restarted.get("/staff/accounts").status_code, 403)
+        self.db.execute("UPDATE staff_accounts SET is_active = 0 WHERE staff_id = 1")
+        self.assertEqual(restarted.get("/staff/").status_code, 302)
+        self.assertIsNone(restarted.get_cookie(COOKIE_NAME))
+
+    def test_auth_check_reports_configuration_without_leaking_or_leaving_sessions(self):
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(args=["auth-check", "--username", "admin"], input=PASSWORD + "\n")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("DATA_BACKEND=mysql", result.output)
+        self.assertIn(self.name, result.output)
+        self.assertIn("Authentication passed for admin (Administrator)", result.output)
+        self.assertNotIn(PASSWORD, result.output)
+        self.assertNotIn(self.password_hash, result.output)
+        self.assertEqual(self.db.fetch_one("SELECT COUNT(*) AS n FROM staff_sessions")["n"], 0)
+        wrong = runner.invoke(args=["auth-check", "--username", "admin"], input="incorrect\n")
+        self.assertNotEqual(wrong.exit_code, 0)
+        self.assertEqual(self.db.fetch_one("SELECT COUNT(*) AS n FROM staff_sessions")["n"], 0)
+
+    def test_legacy_post_preserves_credentials_and_still_requires_csrf(self):
+        form = self.rendered_login_form("/staff/accounts")
+        values = form["fields"] | {"username": "admin", "password": PASSWORD}
+        response = self.client.post("/starter/login", data=values, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.request.path, "/staff/accounts")
+        anonymous = self.app.test_client()
+        denied = anonymous.post("/starter/login", data={"username": "admin", "password": PASSWORD},
+                                follow_redirects=True)
+        self.assertEqual(denied.status_code, 400)
+        self.assertIsNone(anonymous.get_cookie(COOKIE_NAME))
+
+    def test_bad_password_is_not_reflected_and_form_next_cannot_redirect_off_site(self):
+        attempted = "Wrong password must not be rendered"
+        page = self.login_using_rendered_form("admin", attempted)
+        self.assertEqual(page.status_code, 200)
+        form = next(f for f in RenderedForms(page.get_data(as_text=True)).forms
+                    if f["attrs"].get("id") == "staff-login-form")
+        self.assertEqual(form["fields"]["password"], "")
+        self.assertEqual(form["fields"]["username"], "admin")
+        self.assertNotIn(attempted.encode(), page.data)
+        values = form["fields"] | {"username": "admin", "password": PASSWORD,
+                                   "next": "https://evil.example"}
+        response = self.client.post(form["attrs"]["action"], data=values)
+        self.assertEqual(response.location, "/staff/")
+
+    def test_real_http_login_permissions_and_logout_with_browser_cookies(self):
+        server = make_server("127.0.0.1", 0, self.app, threaded=True)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        cookies = CookieJar()
+        browser = build_opener(HTTPCookieProcessor(cookies))
+        try:
+            with browser.open(base + "/staff/login", timeout=10) as response:
+                forms = RenderedForms(response.read().decode()).forms
+            login = next(f for f in forms if f["attrs"].get("id") == "staff-login-form")
+            fields = login["fields"] | {"username": "admin", "password": PASSWORD}
+            with browser.open(base + login["attrs"]["action"],
+                              data=urlencode(fields).encode(), timeout=10) as response:
+                self.assertEqual(urlsplit(response.url).path, "/staff/")
+                self.assertIn(b"Admin", response.read())
+            self.assertTrue(any(cookie.name == COOKIE_NAME for cookie in cookies))
+            with browser.open(base + "/staff/accounts", timeout=10) as response:
+                self.assertEqual(response.status, 200)
+            self.db.execute("UPDATE staff_accounts SET role = 'ManagementUser' WHERE staff_id = 1")
+            with self.assertRaises(HTTPError) as denied:
+                browser.open(base + "/staff/accounts", timeout=10)
+            self.assertEqual(denied.exception.code, 403)
+            denied.exception.close()
+            with browser.open(base + "/staff/", timeout=10) as response:
+                forms = RenderedForms(response.read().decode()).forms
+            logout = next(f for f in forms if f["attrs"].get("action") == "/staff/logout")
+            with browser.open(base + logout["attrs"]["action"],
+                              data=urlencode(logout["fields"]).encode(), timeout=10) as response:
+                self.assertEqual(urlsplit(response.url).path, "/")
+            self.assertFalse(any(cookie.name == COOKIE_NAME for cookie in cookies))
+            self.assertEqual(self.db.fetch_one("SELECT COUNT(*) AS n FROM staff_sessions")["n"], 0)
+            with browser.open(base + "/staff/accounts", timeout=10) as response:
+                self.assertEqual(urlsplit(response.url).path, "/staff/login")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
+    def test_normal_launcher_ignores_stale_preview_environment_flags(self):
+        root = Path(__file__).resolve().parents[1]
+        environment = os.environ | {
+            "FLASK_SECRET_KEY": self.config["SECRET_KEY"],
+            "DATA_BACKEND": "sample", "UI_PREVIEW": "true",
+            "DB_HOST": self.config["DB_HOST"], "DB_PORT": str(self.config["DB_PORT"]),
+            "DB_USER": self.config["DB_USER"], "DB_PASSWORD": self.config["DB_PASSWORD"],
+            "DB_NAME": self.name,
+        }
+        with tempfile.TemporaryFile(mode="w+t") as log:
+            process = subprocess.Popen(
+                [sys.executable, "start_local.py", "--no-browser", "--port", "0"],
+                cwd=root, env=environment, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 10
+                address = None
+                while time.monotonic() < deadline:
+                    log.seek(0)
+                    output = log.read()
+                    match = re.search(r"Website listening at (http://127\.0\.0\.1:\d+/)", output)
+                    if match:
+                        address = match.group(1)
+                        break
+                    if process.poll() is not None:
+                        self.fail(output)
+                    time.sleep(0.05)
+                self.assertIsNotNone(address, "Launcher did not start")
+                self.assertIn("MySQL mode", output)
+                browser = build_opener(HTTPCookieProcessor(CookieJar()))
+                with browser.open(address + "staff/login", timeout=10) as page:
+                    self.assertEqual(page.status, 200)
+                    forms = RenderedForms(page.read().decode()).forms
+                form = next(f for f in forms if f["attrs"].get("id") == "staff-login-form")
+                fields = form["fields"] | {"username": "admin", "password": PASSWORD}
+                with browser.open(address.rstrip("/") + form["attrs"]["action"],
+                                  data=urlencode(fields).encode(), timeout=10) as page:
+                    self.assertEqual(urlsplit(page.url).path, "/staff/")
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                process.wait(timeout=10)
 
 
 if __name__ == "__main__":
