@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 
 from .. import sample_data as data
 from ..auth import (admin_required, authenticate, end_session, get_current_staff,
-                    require_csrf, safe_next, staff_required, start_preview)
+                    require_csrf, safe_next, staff_required)
 
 bp = Blueprint("staff", __name__)
 
@@ -21,21 +21,21 @@ def protect_staff_forms():
 # --- Sign in and out -------------------------------------------------------
 @bp.route("/login", methods=["GET", "POST"])
 def login():
+    if current_app.config["DATA_BACKEND"] != "mysql":
+        # No credentials can be checked without SessionManager. Do not pretend
+        # this is a bad password, and never offer a role-selection bypass.
+        return render_template("staff/login.html", authentication_available=False), 503
     if get_current_staff():
         return redirect(url_for("staff.dashboard"))
     error = None
+    username = request.form.get("username", "")
+    next_path = safe_next(request.form.get("next") or request.args.get("next"))
     if request.method == "POST":
-        if authenticate(request.form.get("username", ""), request.form.get("password", "")):
-            return redirect(safe_next(request.args.get("next")))
+        if authenticate(username, request.form.get("password", "")):
+            return redirect(next_path)
         error = "Username or password is incorrect, or the account is inactive."
-    return render_template("staff/login.html", error=error)
-
-
-@bp.post("/preview-login")
-def preview_login():
-    if not start_preview(request.form.get("role", "")):
-        abort(404)
-    return redirect(url_for("staff.dashboard"))
+    return render_template("staff/login.html", error=error, username=username,
+                           next_path=next_path, authentication_available=True)
 
 
 @bp.post("/logout")

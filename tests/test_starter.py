@@ -12,9 +12,10 @@ class SmokeTests(unittest.TestCase):
         self.assertIn(b"Sarawak", response.data)
 
     def test_public_navigation(self):
-        for path in ("/listings", "/trip-plan", "/staff/login"):
+        for path in ("/listings", "/trip-plan"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.get("/staff/login").status_code, 503)
 
 if __name__ == "__main__":
     unittest.main()

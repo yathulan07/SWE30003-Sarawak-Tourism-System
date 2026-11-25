@@ -5,13 +5,7 @@ import secrets
 
 from flask import abort, current_app, flash, g, redirect, request, session, url_for
 
-from .domain.staff_account import StaffAccount
-
 COOKIE_NAME = "staff_session"
-
-
-def _preview_enabled():
-    return current_app.config["DATA_BACKEND"] == "sample" and current_app.config["UI_PREVIEW"]
 
 
 def csrf_token():
@@ -28,21 +22,17 @@ def require_csrf():
 
 
 def get_current_staff():
+    # Discard cookies created by the retired role-selection preview.
+    session.pop("preview_role", None)
     if hasattr(g, "current_staff"):
         return g.current_staff
-    if _preview_enabled():
-        role = session.get("preview_role")
-        people = {
-            "management_user": StaffAccount(0, "preview-manager", "Daniel Lau", "ManagementUser"),
-            "administrator": StaffAccount(0, "preview-admin", "Aisha Rahman", "Administrator"),
-        }
-        g.current_staff = people.get(role)
-    else:
-        token = request.cookies.get(COOKIE_NAME)
+    token = request.cookies.get(COOKIE_NAME)
+    g.current_staff = None
+    if current_app.config["DATA_BACKEND"] == "mysql":
         manager = current_app.extensions["session_manager"]
         g.current_staff = manager.current_staff(token) if token else None
-        if token:
-            g.staff_cookie = token if g.current_staff else None
+    if token:
+        g.staff_cookie = token if g.current_staff else None
     return g.current_staff
 
 
@@ -60,9 +50,7 @@ def authenticate(username, password):
 
 
 def start_preview(role):
-    if _preview_enabled() and role in ("management_user", "administrator"):
-        session["preview_role"] = role
-        return True
+    """Retired compatibility hook: preview must never authenticate staff."""
     return False
 
 
@@ -88,7 +76,7 @@ def write_staff_cookie(response):
             response.delete_cookie(
                 COOKIE_NAME, path="/", secure=current_app.config["SESSION_COOKIE_SECURE"],
                 httponly=True, samesite="Lax")
-    if request.path.startswith("/staff"):
+    if request.path.startswith("/staff") or request.endpoint == "auth.login":
         response.headers["Cache-Control"] = "no-store"
     return response
 
