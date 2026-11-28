@@ -1,0 +1,5 @@
+-- 001_align.sql
+--
+-- No additional DDL is required for the application's current database use.
+-- Jiaqi's sarawak_tourism_schema_v0_1.sql already provides every table,
+-- column, constraint, and foreign key needed by app/.

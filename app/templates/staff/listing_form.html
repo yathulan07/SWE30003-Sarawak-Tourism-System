@@ -26,19 +26,21 @@
       {{ field("location", "Location", type="select", options=loc_options, value=values.location, error=errors.location) }}
       {{ field("summary", "Short summary", value=values.summary, hint="One sentence shown on search result cards.", full=true) }}
       {{ field("description", "Description", type="textarea", rows=6, value=values.description, error=errors.description, full=true) }}
-      {{ field("price", "Price", value=values.price, optional=true, placeholder="From RM 180 per night") }}
-      {{ field("hours", "Opening hours", value=values.hours, optional=true, placeholder="Daily 9:00 to 17:00") }}
+      {{ field("price", "Price", value=values.price, error=errors.price, optional=true, placeholder="From RM 180 per night") }}
+      {{ field("hours", "Opening hours", value=values.hours, error=errors.hours, optional=true, placeholder="Daily 9:00 to 17:00") }}
       {{ field("facilities", "Facilities", type="textarea", rows=4, optional=true, hint="One facility per line.",
-               value=(values.facilities if values.facilities is string else (values.facilities or []) | join("\n"))) }}
+               value=(values.facilities if values.facilities is string else (values.facilities or []) | join("\n")),
+               error=errors.facilities) }}
       {{ field("image", "Image file names", type="textarea", rows=4, optional=true, hint="One file name per line. Files are checked when uploaded.", value=values.image or "") }}
-      {{ field("provider_id", "Service provider", type="select", options=prov_options, value=values.provider_id, optional=true) }}
-      {{ field("booking_url", "Booking link", type="url", value=values.booking_url, optional=true,
+      {{ field("provider_id", "Service provider", type="select", options=prov_options, value=values.provider_id, error=errors.provider_id, optional=true) }}
+      {{ field("booking_url", "Booking link", type="url", value=values.booking_url, error=errors.booking_url, optional=true,
                hint="Leave blank to show the provider's contact details instead.", placeholder="https://") }}
     </div>
 
     <div class="form-actions">
       {% if listing %}
         <button class="btn btn--primary" type="submit" name="action" value="save">Save changes</button>
+        <button class="btn" type="submit" name="action" value="submit_review">Save and submit for review</button>
       {% else %}
         <button class="btn btn--primary" type="submit" name="action" value="submit_review">Submit for review</button>
         <button class="btn" type="submit" name="action" value="save_draft">Save draft</button>

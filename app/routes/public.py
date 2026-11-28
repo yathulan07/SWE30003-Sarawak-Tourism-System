@@ -1,14 +1,20 @@
-"""Tourist-facing pages. No sign-in needed.
-
-Public pages and Trip Planning share the configured MySQL catalogue. Feedback
-submission remains a placeholder owned by the feedback module's author.
-"""
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
+"""Tourist-facing pages. No sign-in needed."""
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 import hmac
 import secrets
 
-from ..services.listing_data import listing_data as data
-from ..services.trip_plan_listing_adapter import get_listing_for_plan
+from ..services.listing import InvalidSearchError
+from ..domain.feedback import FeedbackValidationError
 from ..domain.trip_plan import (
     TripPlan, TripPlanError, DuplicateListingError, PlanFullError, MissingListingError
 )
@@ -53,8 +59,9 @@ def _require_trip_csrf():
 
 
 def _plan_listing(listing_id):
-    """Refresh a saved ID from the catalogue, including withdrawn listings."""
-    listing = get_listing_for_plan(listing_id)
+    """Refresh a saved ID through the user controller."""
+    listing = current_app.extensions["user_controller"].lookup_listing_for_plan(
+        listing_id)
     if listing is None:
         return {"id": listing_id, "title": f"Unavailable listing #{listing_id}",
                 "category": "attractions", "location": "Not available", "image": None,
@@ -65,7 +72,8 @@ def _plan_listing(listing_id):
 
 @bp.get("/")
 def home():
-    return render_template("public/home.html", recent=data.published_listings()[:3])
+    recent = current_app.extensions["user_controller"].latest_listings(3)
+    return render_template("public/home.html", recent=recent)
 
 
 @bp.get("/listings")
@@ -75,30 +83,52 @@ def listings():
         "category": request.args.get("category", ""),
         "location": request.args.get("location", ""),
     }
-    results = data.published_listings(**filters)
-    return render_template("public/listings.html", filters=filters, results=results)
+    errors = {}
+    try:
+        results = current_app.extensions["user_controller"].search_listings(
+            filters["q"], filters["category"], filters["location"])
+    except InvalidSearchError as exc:
+        results = []
+        errors = exc.errors
+    response = render_template(
+        "public/listings.html", filters=filters, results=results, errors=errors)
+    return (response, 400) if errors else response
 
 
 @bp.get("/listings/<int:listing_id>")
 def listing_detail(listing_id):
-    listing = data.get_listing(listing_id)
-    if listing is None or listing["status"] != "published":
+    controller = current_app.extensions["user_controller"]
+    listing = controller.get_listing_details(listing_id)
+    if listing is None:
         abort(404)
-    provider = data.get_provider(listing["provider_id"])
-    if provider and current_app.config["DATA_BACKEND"] == "mysql":
-        provider = {**provider, "phone": listing.get("contact_phone") or "",
-                    "email": listing.get("contact_email") or ""}
+    handover = controller.get_booking_handover(listing_id)
+    provider = handover["provider"] if handover else None
     return render_template(
         "public/listing_detail.html", listing=listing, provider=provider,
         csrf_token=trip_csrf_token
     )
 
 
+@bp.get("/listings/<int:listing_id>/book")
+def booking_handover(listing_id):
+    """Show safe booking instructions for a published listing."""
+    controller = current_app.extensions["user_controller"]
+    handover = controller.get_booking_handover(listing_id)
+    if handover is None:
+        abort(404)
+    listing = controller.get_listing_details(listing_id)
+    if listing is None:
+        abort(404)
+    return render_template(
+        "public/booking_handover.html", listing=listing, handover=handover)
+
+
 @bp.post("/listings/<int:listing_id>/trip-plan")
 def trip_add(listing_id):
     """Validate and add a currently published listing to the visitor's plan."""
     _require_trip_csrf()
-    listing = get_listing_for_plan(listing_id)
+    listing = current_app.extensions["user_controller"].lookup_listing_for_plan(
+        listing_id)
     if listing is None:
         abort(404)
     if str(listing.get("status", "")).lower() != "published":
@@ -149,20 +179,27 @@ def trip_edit(listing_id, action):
 
 @bp.route("/listings/<int:listing_id>/feedback", methods=["GET", "POST"])
 def feedback_form(listing_id):
-    listing = data.get_listing(listing_id)
-    if listing is None or listing["status"] != "published":
+    listing = current_app.extensions["user_controller"].get_listing_details(
+        listing_id)
+    if listing is None:
         abort(404)
     errors, values = {}, {"message": "", "email": ""}
     if request.method == "POST":
-        values = {"message": request.form.get("message", "").strip(), "email": request.form.get("email", "").strip()}
-        if not values["message"]:
-            errors["message"] = "Tell us what is wrong or out of date."
-        if values["email"] and "@" not in values["email"]:
-            errors["email"] = "Enter an email address like name@example.com, or leave this blank."
-        if not errors:
-            # TODO(Feedback): validate and store through UserController.
+        values = {
+            "message": request.form.get("message", "").strip(),
+            "email": request.form.get("email", "").strip(),
+        }
+        try:
+            feedback_id = current_app.extensions[
+                "user_controller"
+            ].submit_feedback(
+                listing_id, values["message"], values["email"])
+            if feedback_id is None:
+                abort(404)
             flash("Feedback sent. The tourism team will review it.", "success")
             return redirect(url_for("public.listing_detail", listing_id=listing_id))
+        except FeedbackValidationError as exc:
+            errors = exc.errors
     return render_template("public/feedback.html", listing=listing, errors=errors, values=values)
 
 
@@ -170,4 +207,7 @@ def feedback_form(listing_id):
 def styleguide():
     if not current_app.config.get("UI_PREVIEW"):
         abort(404)
-    return render_template("styleguide.html", sample=data.published_listings()[0])
+    samples = current_app.extensions["user_controller"].latest_listings(1)
+    if not samples:
+        abort(404)
+    return render_template("styleguide.html", sample=samples[0])

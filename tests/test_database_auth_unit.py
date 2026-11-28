@@ -67,14 +67,12 @@ class CatalogueUnitTests(unittest.TestCase):
                 self.assertIsNone(catalogue.get_published_listing(value))
         db.fetch_one.assert_not_called()
 
-    def test_filter_values_are_parameters_and_wildcards_are_literal(self):
+    def test_public_catalogue_returns_all_published_rows_without_like_search(self):
         db = MagicMock()
-        ListingCatalogue(db).published_listings(
-            q="50%_' OR 1=1 --", category="activities", location="Miri")
+        ListingCatalogue(db).published_listings()
         sql, params = db.fetch_all.call_args.args
-        self.assertNotIn("OR 1=1", sql)
-        self.assertEqual(params[:3], ("Published", "Activity", "Miri"))
-        self.assertIn("50!%!_", params[3])
+        self.assertNotIn("LIKE", sql.upper())
+        self.assertEqual(params, ("Published",))
 
     def test_draft_content_is_not_sent_to_trip_plan(self):
         db = MagicMock()

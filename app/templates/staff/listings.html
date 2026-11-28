@@ -38,7 +38,7 @@
                 <a class="btn btn--sm" href="{{ url_for('staff.listing_edit', listing_id=l.id) }}">{{ "Edit" }}<span class="sr-only"> {{ l.title }}</span></a>
 
                 {% if l.status == "pending_review" %}
-                  {% set own = l.last_editor == current_staff.name %}
+                  {% set own = l.created_by == current_staff.staff_id or l.last_edited_by == current_staff.staff_id %}
                   <form method="post" action="{{ url_for('staff.listing_publish', listing_id=l.id) }}">
                     {{ csrf_field() }}
                     <button class="btn btn--primary btn--sm" type="submit" {% if own %}disabled aria-describedby="own-{{ l.id }}"{% endif %}>Publish<span class="sr-only"> {{ l.title }}</span></button>
@@ -48,6 +48,11 @@
                   <form method="post" action="{{ url_for('staff.listing_withdraw', listing_id=l.id) }}" data-confirm="Withdraw this listing? Tourists will no longer see it, and trip plans will show it as unavailable.">
                     {{ csrf_field() }}
                     <button class="btn btn--danger btn--sm" type="submit">Withdraw<span class="sr-only"> {{ l.title }}</span></button>
+                  </form>
+                {% elif l.status == "draft" %}
+                  <form method="post" action="{{ url_for('staff.listing_submit', listing_id=l.id) }}">
+                    {{ csrf_field() }}
+                    <button class="btn btn--sm" type="submit">Submit<span class="sr-only"> {{ l.title }}</span></button>
                   </form>
                 {% endif %}
               </div>
