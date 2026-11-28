@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set page_title = "Book with provider" %}
+{% set page_description = listing.summary %}
+{% from "components/_macros.html" import page_header with context %}
+{% from "components/_icons.html" import icon %}
+
+{% block content %}
+<div class="container">
+  {{ page_header("Book with provider", lead=listing.title, crumbs=[
+      ("Home", url_for("public.home")),
+      (listing.title, url_for("public.listing_detail", listing_id=listing.id)),
+      ("Booking", none)]) }}
+
+  <section class="section">
+    <div class="card">
+      <div class="card__body stack">
+        <h2>{{ listing.title }}</h2>
+        <p>{{ listing.summary }}</p>
+        <p>Booking and payment happen on the provider's own website, not on this site.</p>
+
+        {% if handover.booking_url %}
+          <a class="btn btn--gold"
+             href="{{ handover.booking_url }}" target="_blank"
+             rel="noopener noreferrer">
+            {{ icon("external") }}Continue to provider's website
+          </a>
+        {% else %}
+          <p><strong>This provider has no online booking page</strong></p>
+          <dl class="detail-list">
+            <div class="detail-list__row">
+              <dt>Phone</dt>
+              <dd>
+                {% if handover.provider and handover.provider.phone %}
+                  <a href="tel:{{ handover.provider.phone | replace(' ', '') }}">{{ handover.provider.phone }}</a>
+                {% else %}Not provided{% endif %}
+              </dd>
+            </div>
+            <div class="detail-list__row">
+              <dt>Email</dt>
+              <dd>
+                {% if handover.provider and handover.provider.email %}
+                  <a href="mailto:{{ handover.provider.email }}">{{ handover.provider.email }}</a>
+                {% else %}Not provided{% endif %}
+              </dd>
+            </div>
+            <div class="detail-list__row">
+              <dt>Address</dt>
+              <dd>
+                {{ handover.provider.address if handover.provider else "Not provided" }}
+              </dd>
+            </div>
+          </dl>
+        {% endif %}
+
+        <a class="btn btn--ghost"
+           href="{{ url_for('public.listing_detail', listing_id=listing.id) }}">
+          Back to listing
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

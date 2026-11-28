@@ -7,7 +7,7 @@
 {% set heading = heading ~ (" in " ~ filters.location if filters.location else "") %}
 <div class="container">
   {{ page_header(heading, crumbs=[("Home", url_for("public.home")), ("Explore", none)]) }}
-  {{ search_form(filters, inline=true) }}
+  {{ search_form(filters, inline=true, errors=errors) }}
 </div>
 
 <section class="section">

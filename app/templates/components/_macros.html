@@ -88,16 +88,17 @@
 {#- Keyword + category + location search. Used on the home page and the results page.
     filters is the dict of current values (q, category, location); inline=true drops the
     floating look for use above a results list. -#}
-{% macro search_form(filters=none, inline=false) -%}
+{% macro search_form(filters=none, inline=false, errors=none) -%}
   {%- set f = filters or {"q": "", "category": "", "location": ""} -%}
+  {%- set e = errors or {} -%}
   {%- set cat_options = [("", "Any category")] -%}
   {%- for slug, label, icon_name in categories %}{% set _ = cat_options.append((slug, label)) %}{% endfor -%}
   {%- set loc_options = [("", "Any location")] -%}
   {%- for loc in locations %}{% set _ = loc_options.append((loc, loc)) %}{% endfor -%}
 <form class="search-panel{% if inline %} search-panel--inline{% endif %}" action="{{ url_for('public.listings') }}" method="get" role="search">
-  {{ field("q", "Keyword", value=f.q, optional=true, placeholder="Hotel, dish or activity", extra_class="field--keyword") }}
-  {{ field("category", "Category", type="select", value=f.category, options=cat_options) }}
-  {{ field("location", "Location", type="select", value=f.location, options=loc_options) }}
+  {{ field("q", "Keyword", value=f.q, error=e.get("keyword"), optional=true, placeholder="Hotel, dish or activity", extra_class="field--keyword") }}
+  {{ field("category", "Category", type="select", value=f.category, error=e.get("category"), options=cat_options) }}
+  {{ field("location", "Location", type="select", value=f.location, error=e.get("location"), options=loc_options) }}
   <button class="btn btn--primary" type="submit">{{ icon("search") }}Search listings</button>
 </form>
 {%- endmacro %}

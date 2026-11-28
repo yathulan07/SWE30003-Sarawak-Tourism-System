@@ -23,6 +23,16 @@ CATEGORIES = [
     ("events",        "Events",        "calendar"),
 ]
 
+# MySQL category values mapped to the existing public UI slugs.
+CATEGORY_TO_UI = {
+    "Attraction": "attractions",
+    "Accommodation": "accommodation",
+    "Restaurant": "restaurants",
+    "Transport": "transport",
+    "Activity": "activities",
+    "Event": "events",
+}
+
 # Named areas only. The design excludes GPS and distance search (Simplification 6).
 LOCATIONS = ["Kuching", "Miri", "Sibu", "Bintulu", "Limbang", "Kapit", "Mulu", "Lundu"]
 

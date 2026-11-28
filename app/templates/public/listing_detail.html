@@ -57,18 +57,10 @@
             <button class="btn btn--primary btn--block" type="submit">{{ icon("route") }}Add to trip plan</button>
           </form>
 
-          {% if listing.booking_url %}
-            <div class="stack stack--sm">
-              <a class="btn btn--gold btn--block" href="{{ listing.booking_url }}" target="_blank" rel="noopener noreferrer">{{ icon("external") }}Book with provider</a>
-              <p class="text-small text-muted">You will leave this site. Booking and payment happen on the provider's website.</p>
-            </div>
-          {% elif provider %}
-            <div class="stack stack--sm">
-              <p><strong>Contact the provider to book</strong></p>
-              {% if provider.phone %}<p class="text-small">{{ icon("phone") }} <a href="tel:{{ provider.phone | replace(' ', '') }}">{{ provider.phone }}</a></p>{% endif %}
-              {% if provider.email %}<p class="text-small">{{ icon("mail") }} <a href="mailto:{{ provider.email }}">{{ provider.email }}</a></p>{% endif %}
-            </div>
-          {% endif %}
+          <a class="btn btn--gold btn--block"
+             href="{{ url_for('public.booking_handover', listing_id=listing.id) }}">
+            {{ icon("external") }}{{ "Book with provider" if listing.booking_url else "View booking and contact details" }}
+          </a>
 
           <hr>
           <a class="btn btn--ghost btn--block" href="{{ url_for('public.feedback_form', listing_id=listing.id) }}">{{ icon("flag") }}Send feedback</a>

@@ -7,16 +7,7 @@ This does not create a new database connector or modify the schema.
 """
 from flask import current_app
 from .. import sample_data
-
-# MySQL (singular labels) -> Michael's current UI (plural slugs).
-CATEGORY_TO_UI = {
-    "Attraction": "attractions",
-    "Accommodation": "accommodation",
-    "Restaurant": "restaurants",
-    "Transport": "transport",
-    "Activity": "activities",
-    "Event": "events",
-}
+from ..constants import CATEGORY_TO_UI
 
 
 def normalize_listing(raw):
